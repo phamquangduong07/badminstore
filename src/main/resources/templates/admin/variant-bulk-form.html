@@ -534,9 +534,11 @@
                     /* Hàng không có ảnh: gỡ 2 ô ảnh khỏi DOM trước khi gửi.
                        Tomcat đếm MỌI part kể cả ô trống, nên bớt part nào tốt part đó.
                        An toàn: thiếu tham số thì server bind null = dùng ảnh sản phẩm. */
-                    if (f && !f.files.length && field(tr, 'imageUrl').value.trim() === '') {
-                        f.remove();
-                        field(tr, 'imageUrl').remove();
+                                    var u = field(tr, 'imageUrl');
+                    if (f && u) {
+                        var noImg = !f.files.length && u.value.trim() === '';
+                        f.disabled = noImg;
+                        u.disabled = noImg;
                     }
                     return true;
                 });
@@ -544,6 +546,16 @@
                 if (!list.length) {
                     e.preventDefault(); e.stopImmediatePropagation();
                     toast('warning', 'Chưa có dòng biến thể nào để thêm.');
+                    return;
+                }
+                             var totalBytes = 0;
+                list.forEach(function (tr) {
+                    var f = field(tr, 'imageFile').files[0];
+                    if (f) { totalBytes += f.size; }
+                });
+                if (totalBytes > 50 * 1024 * 1024) {
+                    e.preventDefault(); e.stopImmediatePropagation();
+                    toast('error', 'Tổng ảnh vượt 50 MB. Bớt ảnh hoặc chọn ảnh nhẹ hơn rồi lưu lại.');
                     return;
                 }
                 var seenSku = {}, seenCombo = {};
