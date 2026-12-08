@@ -5,12 +5,7 @@ import com.example.demo.catalog.dto.VariantBulkForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
 import com.example.demo.catalog.dto.VariantForm;
-import com.example.demo.catalog.entity.Brand;
-import com.example.demo.catalog.entity.Category;
-import com.example.demo.catalog.entity.Product;
-import com.example.demo.catalog.entity.ProductImage;
-import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.catalog.entity.WeightClass;
+import com.example.demo.catalog.entity.*;
 import com.example.demo.catalog.enums.BulkPriceMode;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.enums.VariantStatus;
@@ -40,6 +35,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
 import com.example.demo.catalog.service.AdminProductService;
 import com.example.demo.catalog.service.FileStorageService;
 
@@ -88,7 +84,7 @@ public class AdminProductServiceImpl implements AdminProductService {
 
         Map<Integer, List<ProductVariant>> variantsByProduct = productIds.isEmpty() ? Map.of()
                 : productVariantRepository.findByProductIdIn(productIds).stream()
-                        .collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
+                .collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
 
         Map<Integer, String> thumbnails = new HashMap<>();
         if (!productIds.isEmpty()) {
@@ -113,6 +109,11 @@ public class AdminProductServiceImpl implements AdminProductService {
     @Transactional(readOnly = true)
     public List<Category> categories() {
         return categoryRepository.findByDeletedFalseOrderByNameAsc();
+    }
+
+    @Override
+    public List<WeightClass> weightClassOptions(String currentCode) {
+        return List.of();
     }
 
     /** Sản phẩm cho khu quản trị: fetch join sẵn hãng + loại (open-in-view = false). */
@@ -626,9 +627,9 @@ public class AdminProductServiceImpl implements AdminProductService {
         Integer productId = variant.getProduct().getId();
         boolean duplicated = updating
                 ? productVariantRepository.existsByProductIdAndColorAndWeightClassAndGripSizeAndIdNot(
-                        productId, variant.getColor(), variant.getWeightClass(), variant.getGripSize(), variant.getId())
+                productId, variant.getColor(), variant.getWeightClass(), variant.getGripSize(), variant.getId())
                 : productVariantRepository.existsByProductIdAndColorAndWeightClassAndGripSize(
-                        productId, variant.getColor(), variant.getWeightClass(), variant.getGripSize());
+                productId, variant.getColor(), variant.getWeightClass(), variant.getGripSize());
         if (duplicated) {
             throw new BusinessException("Sản phẩm đã có biến thể " + variant.getColor() + " – "
                     + variant.getWeightClass() + " – " + variant.getGripSize()

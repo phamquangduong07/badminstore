@@ -25,7 +25,7 @@
     <div class="page-head">
         <h1 class="page-title">
             <i class="bi bi-boxes" aria-hidden="true"></i>
-            <span th:text="${variantId == null} ? |Thêm biến thể cho &quot;${product.name}&quot;| : |Sửa biến thể #${variantId} của &quot;${product.name}&quot;|">Biến thể</span>
+            <span th:text="${variantId == null} ? 'Thêm biến thể cho &quot;' + ${product.name} + '&quot;' : 'Sửa biến thể #' + ${variantId} + ' của &quot;' + ${product.name} + '&quot;'">Biến thể</span>
         </h1>
         <a class="btn btn-sm btn-outline-secondary"
            th:href="@{/admin/san-pham/{id}/bien-the(id=${product.id})}">
@@ -68,7 +68,7 @@
                             <select class="form-select" id="weightClass" th:field="*{weightClass}"
                                     th:classappend="${#fields.hasErrors('weightClass')} ? 'is-invalid'" th:aria-invalid="${#fields.hasErrors('weightClass')}" required>
                                 <option value="">-- Chọn --</option>
-                                <option th:each="weight : ${weightClasses}" th:value="${weight.code}" th:text="${weight.label}">4U (80 – 84 g)</option>
+                                <option th:each="weight : ${weightClasses}" th:value="${weight}" th:text="${weight}">4U</option>
                             </select>
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('weightClass')}"
                                  th:errors="*{weightClass}">Trọng lượng không hợp lệ</div>
