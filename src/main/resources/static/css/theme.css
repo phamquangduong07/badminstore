@@ -7,14 +7,13 @@
    Quy ước: mọi màu/bo góc/khoảng cách lấy từ biến --bad-* hoặc --bs-* bên dưới,
    KHÔNG viết CSS inline trong template.
    ========================================================================= */
-
 /* ============ 1. Design token ============ */
 :root {
     /* Ghi đè biến Bootstrap để cả site theo đúng palette của UI_GUIDE */
     --bs-primary: #0f8a5f;
     --bs-primary-rgb: 15, 138, 95;
     --bs-primary-text-emphasis: #0b5137;
-    --bs-primary-bg-subtle: #d9f2e8;
+    --bs-primary-bg-subtle: #d9f2e8;    
     --bs-primary-border-subtle: #a7e0c9;
 
     /* Liên kết: dùng màu XANH CHỮ (--bad-primary-text) chứ không dùng --bs-primary.
@@ -643,15 +642,19 @@ a {
 
 /* Ô "chọn nhanh" và thẻ thống kê nhỏ ở trang chủ */
 .quick-tile {
-    display: block;
-    height: 100%;
-    padding: 1rem;
-    border-radius: var(--bs-border-radius);
-    background: var(--bad-surface);
-    box-shadow: var(--bad-card-shadow);
-    color: inherit;
-    text-decoration: none;
-    transition: transform var(--bad-transition), box-shadow var(--bad-transition);
+display: block;
+height: 100%;
+padding: 1rem;
+border-radius: var(--bs-border-radius-lg);
+background-color: var(--bad-surface);
+background-image: var(--lg-sheen);
+border: 1px solid;
+border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+box-shadow: var(--lg-specular), var(--bad-card-shadow);
+color: inherit;
+text-decoration: none;
+transition: transform var(--bad-transition), box-shadow var(--bad-transition),
+            border-color var(--bad-transition);
 }
 
 .quick-tile:hover {
@@ -1261,25 +1264,72 @@ a {
     flex: 1 1 auto;
 }
 
-/* Phiếu bán hàng: khổ hẹp như hoá đơn máy in nhiệt */
+/* Phiếu bán hàng: khổ hẹp như hoá đơn máy in nhiệt.
+   table-layout: fixed = bảng KHÔNG tự nới theo nội dung, hết tràn khung. */
 .pos-receipt {
-    max-width: 420px;
-    margin: 0 auto;
+max-width: 480px;
+margin: 0 auto;
 }
-
-.pos-receipt-meta td,
+.pos-receipt-meta,
 .pos-receipt-items {
-    font-size: .85rem;
+font-size: .85rem;
+table-layout: fixed;
+width: 100%;
 }
-
 .pos-receipt-meta td {
-    padding: .1rem .25rem;
+padding: .18rem .3rem;
+overflow-wrap: anywhere;
 }
-
 .pos-receipt-meta td:first-child {
-    width: 45%;
-    color: var(--bad-muted);
+width: 38%;
+color: var(--bad-muted);
 }
+.pos-receipt-items th,
+.pos-receipt-items td {
+padding: .35rem .4rem;
+overflow-wrap: anywhere;
+}
+.pos-receipt-items th:nth-child(1),
+.pos-receipt-items td:nth-child(1) { width: 42%; }
+.pos-receipt-items th:nth-child(2),
+.pos-receipt-items td:nth-child(2) { width: 8%; }
+.pos-receipt-items th:nth-child(3),
+.pos-receipt-items td:nth-child(3),
+.pos-receipt-items th:nth-child(4),
+.pos-receipt-items td:nth-child(4) { width: 25%; }
+/* Nhãn trạng thái không được bẻ đôi chữ */
+.pos-receipt .status-pill { white-space: nowrap; }
+/* Hàng Thanh toán: phương thức dài (COD) + nhãn trạng thái không vừa một ô
+   → cho xuống dòng, mỗi phần giữ nguyên khối. Đây là chỗ phiếu CHƯA thanh toán
+   chật hơn phiếu đã thanh toán. */
+.pos-receipt-meta tr:last-child td:last-child {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: flex-end;
+gap: .3rem;
+padding-top: .35rem;
+}
+.pos-receipt-meta tr:last-child td:last-child .status-pill { margin-left: 0 !important; }
+/* Khoá bề rộng cột: bảng không thể phình rộng hơn khung phiếu nữa.
+   Cột tên được phép ngắt chữ để SKU dài không đẩy bảng tràn ra ngoài. */
+.pos-receipt-items {
+table-layout: fixed;
+width: 100%;
+}
+.pos-receipt-items th,
+.pos-receipt-items td {
+padding: .35rem .4rem;
+overflow-wrap: anywhere;
+}
+.pos-receipt-items th:nth-child(1),
+.pos-receipt-items td:nth-child(1) { width: 44%; }
+.pos-receipt-items th:nth-child(2),
+.pos-receipt-items td:nth-child(2) { width: 8%; }
+.pos-receipt-items th:nth-child(3),
+.pos-receipt-items td:nth-child(3),
+.pos-receipt-items th:nth-child(4),
+.pos-receipt-items td:nth-child(4) { width: 24%; }
 
 /* ============ 18. Responsive ============ */
 /* Dưới màn hình lg: bỏ "dính", giữ trải nghiệm dọc; menu header gom vào offcanvas */
@@ -1357,10 +1407,11 @@ a {
         scroll-behavior: auto;
     }
 
-    * {
-        transition: none !important;
-        animation: none !important;
-    }
+  *, *::before, *::after {
+transition-duration: .01ms !important;
+animation-duration: .01ms !important;
+animation-iteration-count: 1 !important;
+}
 }
 
 /* =========================================================================
@@ -2423,9 +2474,10 @@ body .bad-confirm .swal2-cancel {
 
 /* Người bật "giảm chuyển động": toast hiện/ẩn ngay, không rung lắc */
 @media (prefers-reduced-motion: reduce) {
-    body .swal2-toast.bad-toast {
-        animation: none !important;
-    }
+   body .swal2-toast.bad-toast {
+animation-duration: .01ms !important;
+animation-iteration-count: 1 !important;
+}
 }
 
 /* =========================================================================
@@ -2977,3 +3029,1350 @@ body:has(.form-actions) #backToTop {
         height: 260px;
     }
 }
+
+   /* =========================================================================
+   26. Chế độ tối: đổi TOKEN, không đổi từng phần tử
+   Nút chuyển (theme-toggle.js) đặt data-bs-theme="dark" lên <html>.
+   Vì theme.css nạp SAU bootstrap và ghi đè biến ở :root nên bản dark phải
+   dùng html[data-bs-theme="dark"] (đặc hiệu 0,1,1) để thắng :root (0,1,0)
+   bất kể thứ tự nạp; nhờ vậy chữ và nền đổi cùng một nguồn, hết lệch màu.
+   Cặp màu đo trên nền trang #101613: chữ chính 13.1:1, chữ phụ 7.2:1,
+   link 8.4:1 – đều đạt WCAG AA như bản sáng.
+   ========================================================================= */
+html[data-bs-theme="dark"] {
+    color-scheme: dark;
+
+    /* Nền – thẻ – viền: ba bậc tối để vẫn tách lớp như bản sáng */
+    --bs-body-bg: #101613;
+    --bs-body-bg-rgb: 16, 22, 19;
+    --bs-secondary-bg: #1d2822;
+    --bs-secondary-bg-rgb: 29, 40, 34;
+    --bs-tertiary-bg: #22302a;
+    --bs-tertiary-bg-rgb: 34, 48, 42;
+    --bs-light: #22302a;
+    --bs-light-rgb: 34, 48, 42;
+    --bs-body-color: #e8efe9;
+    --bs-emphasis-color: #e8efe9;
+    --bs-secondary-color: #a7b8ae;
+    --bs-tertiary-color: #8fa39a;
+    --bs-border-color: #2c3a33;
+    --bs-border-color-translucent: rgba(255, 255, 255, .12);
+
+    /* Link nhạt hơn bản sáng: #0c7852 trên nền tối chỉ đạt 2.9:1 (trượt AA) */
+    --bs-link-color: #7ed0a5;
+    --bs-link-color-rgb: 126, 208, 165;
+    --bs-link-hover-color: #a5e2c2;
+    --bs-link-hover-color-rgb: 165, 226, 194;
+
+    /* Token riêng BadStore: giữ nguyên họ màu, nâng độ sáng cho nền tối */
+    --bad-surface: #1e2923;   /* nâng sáng một bậc: #18211c nhìn gắt trên màn tối */
+    --bad-surface-rgb: 30, 41, 35;
+    --bad-surface-muted: #26332c;
+    --bad-border: #35453d;
+    --bad-muted: #a7b8ae;
+    --bad-primary-text: #7ed0a5;
+    --bad-success-text: #86d3a2;
+    --bad-warning-text: #ffd166;
+    --bad-sale: #ff8f98;             /* đỏ giá trên nền tối: 7.4:1 */
+    --bad-card-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+    --bad-card-shadow-hover: 0 12px 28px rgba(0, 0, 0, .55);
+
+    /* Nút xanh GIỮ NGUYÊN nền đậm: chữ trắng trên #0b6b4a vẫn 6.53:1,
+       đổi sang nền nhạt hơn sẽ trượt tương phản nút bấm. */
+    --bad-chart-1: #f59e0b;
+    --bad-chart-2: #60a5fa;
+    --bad-chart-3: #818cf8;
+    --bad-chart-4: #4ade80;
+    --bad-chart-5: #f87171;
+    --bad-chart-6: #c084fc;
+}
+
+/* --- Vài chỗ hard-code màu sáng trong mục 25 cần bản tối riêng --- */
+/* Chip chọn phiên bản / chip lọc: nền trắng hard-code nên phải đổi tay */
+html[data-bs-theme="dark"] .variant-chip { background: #1d2822; border-color: #3a4a42; color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .variant-chip.active,
+html[data-bs-theme="dark"] .btn-check:checked + .variant-chip { background: rgba(var(--bs-primary-rgb), .18); border-color: var(--bs-primary); color: #a5e2c2; }
+html[data-bs-theme="dark"] .filter-chip { background: rgba(var(--bs-primary-rgb), .18); color: #a5e2c2; }
+html[data-bs-theme="dark"] .catalog-pager .page-link.page-step { background: var(--bad-surface); }
+html[data-bs-theme="dark"] .pos-result-out { border-color: #4a5a52; }
+html[data-bs-theme="dark"] .pos-line-error { background: rgba(248, 113, 113, .12); }
+/* §7 hard-code #374151 (xám đậm) cho nav-link → chìm trên navbar tối (§1 shop-glass
+   phủ --lg-surface nền gần đen). Đo được ~1.45:1. Đổi sang chữ sáng, hết vô hình. */
+html[data-bs-theme="dark"] .navbar-bad .nav-link { color: #dfe9e2; }
+html[data-bs-theme="dark"] .navbar-bad .navbar-toggler { border-color: rgba(255, 255, 255, .28); }
+/* Khung ảnh sản phẩm GIỮ nền trắng: ảnh vợt là SVG nền trong, khung trắng
+   giúp ảnh rõ trên nền tối (cùng lý do .hero-media-frame không đổi). */
+
+   /* =========================================================================
+   27. Kính mờ iOS cho lớp phủ nổi (toast + hộp xác nhận SweetAlert2)
+   Chỉ phần tử NỔI trên nền mờ mới dùng backdrop-filter: phía sau có nội
+   dung để làm mờ. Các bề mặt thường vẫn giữ nền đặc theo token mục 1–26
+   để chữ đạt tương phản (checklist UI_GUIDE).
+   ========================================================================= */
+body .swal2-toast.bad-toast,
+body .swal2-popup.bad-confirm {
+    background: rgba(255, 255, 255, .72);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), var(--bad-card-shadow-hover);
+}
+html[data-bs-theme="dark"] body .swal2-toast.bad-toast,
+html[data-bs-theme="dark"] body .swal2-popup.bad-confirm {
+    background: rgba(30, 41, 35, .72);
+    border-color: rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--bad-card-shadow-hover);
+}
+/* Chữ giữ màu đặc: nền mờ không được kéo chữ mờ theo */
+body .swal2-toast.bad-toast .swal2-title,
+body .swal2-popup.bad-confirm .swal2-title { color: var(--bs-body-color); }
+
+/* =========================================================================
+   28. Tinh chỉnh hover & nút hộp thoại (đợt UI 11/2026)
+   - Thẻ: nâng mạnh hơn + nghiêng rất nhẹ + quầng sáng xanh, thay vì chỉ
+     dịch 3px rồi đứng yên (cảm giác "thiếu lực" khi rê chuột).
+   - Nav header: viên thuốc nở NGANG khi hover; không đổi padding dọc nên
+     chiều cao navbar giữ nguyên, không giật bố cục.
+   - SweetAlert2: nút xác nhận/huỷ kiểu kính mờ. Selector luôn bắt đầu bằng
+     body .swal2-… nên KHÔNG ảnh hưởng .btn thường của site.
+   ========================================================================= */
+
+/* --- 28.1 Thẻ sản phẩm / ô hãng / ô chọn nhanh: nâng + nghiêng + phát sáng --- */
+.product-card, .brand-tile {
+    transition: transform var(--bad-transition), box-shadow var(--bad-transition),
+                border-color var(--bad-transition);
+}
+@media (hover: hover) and (pointer: fine) {
+    .product-card:hover,
+    .card.product-card:hover,
+    .quick-tile:hover,
+    .brand-tile:hover {
+        transform: translateY(-6px) scale(1.02) rotate(-.45deg) !important;
+        box-shadow: var(--bad-card-shadow-hover),
+                    0 0 0 1px rgba(var(--bs-primary-rgb), .28),
+                    0 12px 34px rgba(var(--bs-primary-rgb), .20) !important;
+    }
+}
+
+/* Giảm chuyển động: không nâng/nghiêng, chỉ đổi bóng (không phải chuyển động). */
+@media (prefers-reduced-motion: reduce) {
+    .product-card:hover,
+    .card.product-card:hover,
+    .quick-tile:hover,
+    .brand-tile:hover {
+        transform: none !important;
+    }
+}
+
+/* --- 28.2 Nav header nở ngang kiểu iOS --- */
+.navbar-bad .nav-link {
+    border-radius: 999px;
+    transition: padding-left var(--bad-transition), padding-right var(--bad-transition),
+                background-color var(--bad-transition), color var(--bad-transition);
+}
+.navbar-bad .nav-link:hover,
+.navbar-bad .nav-link:focus-visible {
+    padding-left: .95rem;
+    padding-right: .95rem;
+}
+
+/* --- 28.3 Nút SweetAlert2 kính mờ (chỉ trong popup, không đụng .btn site) --- */
+body .swal2-popup .swal2-confirm,
+body .swal2-popup .swal2-cancel {
+    border-radius: 999px;
+    padding: .6rem 1.5rem;
+    font-weight: 600;
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform var(--bad-transition), background-color var(--bad-transition),
+                box-shadow var(--bad-transition);
+}
+body .swal2-popup .swal2-confirm {
+    background: linear-gradient(135deg, rgba(11, 107, 74, .92), rgba(10, 92, 64, .92));
+    border: 1px solid rgba(255, 255, 255, .28);
+    color: #fff;
+}
+body .swal2-popup .swal2-cancel {
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .3);
+    color: var(--bs-body-color);
+}
+body .swal2-popup .swal2-confirm:hover {
+    background: linear-gradient(135deg, rgba(10, 92, 64, .95), rgba(9, 80, 55, .95));
+    transform: translateY(-1px);
+}
+body .swal2-popup .swal2-cancel:hover { background: rgba(255, 255, 255, .26); transform: translateY(-1px); }
+/* Nút × đóng toast: vòng kính mờ nhỏ cho cùng họ */
+body .swal2-toast.bad-toast .bad-toast__close {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    backdrop-filter: blur(8px);
+}
+body .swal2-toast.bad-toast .bad-toast__close:hover { background: rgba(255, 255, 255, .28); }
+
+/* =========================================================================
+   29. Đoạn chuyển Trang chủ / Sản phẩm: pill gọn thay hai liên kết chữ
+   - Cả hai ĐÍCH luôn nhìn thấy nên không đoán trạng thái như nút đổi chế độ;
+     mục đang đứng do app.js đánh dấu theo đường dẫn rồi tô nền nổi.
+   - Dưới lg chỉ còn icon: tooltip kính mờ hiện tên đích để chạm vẫn hiểu.
+   ========================================================================= */
+.nav-seg {
+    display: inline-flex;
+    gap: .25rem;
+    padding: .25rem;
+    border-radius: 999px;
+    background: var(--bad-surface-muted);
+}
+.nav-seg-opt {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .9rem;
+    border-radius: 999px;
+    color: var(--bs-body-color);
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--bad-transition), color var(--bad-transition);
+}
+.nav-seg-opt:hover { background: rgba(var(--bs-primary-rgb), .10); color: var(--bad-primary-text); }
+.nav-seg-opt.active {
+    background: var(--bad-surface);
+    color: var(--bad-primary-text);
+    box-shadow: var(--bad-card-shadow);
+}
+@media (max-width: 991.98px) {
+    .nav-seg-opt .seg-label { display: none; }
+    .nav-seg-opt { padding: .35rem .6rem; }
+    .nav-seg-opt::after {
+        content: attr(data-tip);
+        position: absolute;
+        top: calc(100% + .45rem);
+        left: 50%;
+        transform: translateX(-50%) translateY(-4px);
+        opacity: 0;
+        pointer-events: none;
+        padding: .25rem .6rem;
+        border-radius: .6rem;
+        background: rgba(255, 255, 255, .78);
+        backdrop-filter: blur(12px) saturate(160%);
+        border: 1px solid rgba(255, 255, 255, .55);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), var(--bad-card-shadow);
+        color: var(--bs-body-color);
+        font-size: .75rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: opacity var(--bad-transition), transform var(--bad-transition);
+    }
+    .nav-seg-opt:hover::after,
+    .nav-seg-opt:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+    html[data-bs-theme="dark"] .nav-seg-opt::after {
+        background: rgba(30, 41, 35, .82);
+        border-color: rgba(255, 255, 255, .14);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--bad-card-shadow);
+    }
+}
+
+/* =========================================================================
+   30. Hoàn thiện chế độ tối + quầng sáng thẻ (2026-11)
+   Lỗi gốc: chế độ tối đổi chữ sang xanh NHẠT nhưng nhiều nền vẫn hard-code
+   màu NHẠT của bản sáng → chữ nhạt trên nền nhạt (badge hãng, ô Y/L/V…).
+   Nguyên tắc: nền đậm + chữ sáng cho bản tối, ngược lại cho bản sáng.
+   ========================================================================= */
+
+/* 30.1 Token "subtle" phải đổi theo chế độ. Trước đây bản tối giữ nguyên nền nhạt
+   → ô chữ cái đầu hãng, khối home-cta, trạng thái đang chọn… đều nhạt nhoà. */
+:root {
+    /* Quầng sáng hover: bản sáng vừa đủ trên nền xám nhạt */
+    --bad-card-glow: 0 0 0 1px rgba(15, 138, 95, .28), 0 12px 34px rgba(15, 138, 95, .2);
+}
+html[data-bs-theme="dark"] {
+    --bs-primary-bg-subtle: #12291f;
+    --bs-primary-border-subtle: #245239;
+    --bs-primary-text-emphasis: #a5e2c2;
+    /* Bản tối: xanh 20% trên nền gần đen = vô hình → nâng lên xanh SÁNG, đậm hơn */
+    --bad-card-glow: 0 0 0 1px rgba(126, 208, 165, .5), 0 10px 38px rgba(126, 208, 165, .26);
+}
+
+/* 30.2 Hover thẻ – rule cuối, thắng AOS (khoá transform) và .card.border-0.shadow-sm
+   (khoá bóng). Bóng lấy token nên tự đổi theo sáng/tối. */
+@media (hover: hover) and (pointer: fine) {
+    .product-card:hover,
+    .card.product-card:hover,
+    .quick-tile:hover,
+    .brand-tile:hover {
+        transform: translateY(-6px) scale(1.02) rotate(-.45deg) !important;
+        box-shadow: var(--bad-card-shadow-hover), var(--bad-card-glow) !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .product-card:hover, .card.product-card:hover, .quick-tile:hover, .brand-tile:hover {
+        transform: none !important;
+    }
+}
+
+/* 30.3 Các mảng nhạt hard-code còn sót → bản tối nền đậm + chữ sáng */
+html[data-bs-theme="dark"] .badge-brand { background: rgba(15, 138, 95, .22); color: #a5e2c2; }
+html[data-bs-theme="dark"] .quick-tile .quick-tile-icon { background: rgba(15, 138, 95, .22); color: #a5e2c2; }
+
+/* Badge loại vợt (text-bg-light): nền đã tối nhưng chữ vẫn đen → đọc không được */
+html[data-bs-theme="dark"] .badge.text-bg-light {
+    color: var(--bs-body-color) !important;
+    background-color: var(--bad-surface-muted) !important;
+    border-color: var(--bad-border) !important;
+}
+
+/* Badge mềm: hết "lỗ trắng" trên nền tối */
+html[data-bs-theme="dark"] .badge-soft-primary   { color: #a5e2c2; background: rgba(15, 138, 95, .2); }
+html[data-bs-theme="dark"] .badge-soft-success   { color: #86d3a2; background: rgba(22, 163, 74, .18); }
+html[data-bs-theme="dark"] .badge-soft-warning   { color: #ffd166; background: rgba(255, 193, 7, .14); }
+html[data-bs-theme="dark"] .badge-soft-danger    { color: #ff8f98; background: rgba(207, 36, 49, .2); }
+html[data-bs-theme="dark"] .badge-soft-secondary { color: #a7b8ae; background: rgba(167, 184, 174, .14); }
+html[data-bs-theme="dark"] .badge-soft-info      { color: #6edff6; background: rgba(13, 202, 240, .16); }
+
+/* Nhãn trạng thái đơn / sản phẩm / thanh toán / voucher */
+html[data-bs-theme="dark"] .status-DELIVERED,
+html[data-bs-theme="dark"] .status-ACTIVE,
+html[data-bs-theme="dark"] .status-PAID      { background: rgba(22, 163, 74, .18); color: #86d3a2; }
+html[data-bs-theme="dark"] .status-CONFIRMED,
+html[data-bs-theme="dark"] .status-UPCOMING  { background: rgba(37, 99, 235, .2); color: #93c5fd; }
+html[data-bs-theme="dark"] .status-SHIPPING  { background: rgba(79, 70, 229, .22); color: #a5b4fc; }
+html[data-bs-theme="dark"] .status-CANCELLED,
+html[data-bs-theme="dark"] .status-LOCKED,
+html[data-bs-theme="dark"] .status-FAILED    { background: rgba(207, 36, 49, .2); color: #ff8f98; }
+html[data-bs-theme="dark"] .status-RETURNED,
+html[data-bs-theme="dark"] .status-REFUNDED  { background: rgba(126, 34, 206, .22); color: #d8b4fe; }
+html[data-bs-theme="dark"] .status-PENDING,
+html[data-bs-theme="dark"] .status-DRAFT     { background: rgba(255, 193, 7, .14); color: #ffd166; }
+html[data-bs-theme="dark"] .status-INACTIVE,
+html[data-bs-theme="dark"] .status-HIDDEN,
+html[data-bs-theme="dark"] .status-EXPIRED,
+html[data-bs-theme="dark"] .status-USED_UP   { background: rgba(167, 184, 174, .14); color: #a7b8ae; }
+
+/* Ô lọc đang chọn / hover: nền nhạt hard-code → bản tối dùng xanh trong suốt */
+html[data-bs-theme="dark"] .filter-option:hover,
+html[data-bs-theme="dark"] .filter-option:has(.form-check-input:checked) {
+    background: rgba(15, 138, 95, .16);
+}
+
+/* =========================================================================
+   31. Hệ thống kính mờ iOS DÙNG CHUNG (glass-panel / btn-glass / table-glass)
+   Chỉ phần tử nổi hoặc khối nhấn mới dùng kính; nền thường vẫn đặc theo token.
+   Chữ luôn màu đặc, đo tương phản cả sáng lẫn tối.
+   ========================================================================= */
+
+/* --- Khối kính nền --- */
+.glass-panel,
+.card.glass-panel {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .68), rgba(255, 255, 255, .42));
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: var(--bs-border-radius);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), var(--bad-card-shadow);
+}
+/* Khối nhấn: viền + ánh xanh thương hiệu (trạng thái đơn, bước đơn, thống kê) */
+.glass-panel--tint,
+.card.glass-panel--tint {
+    border-color: rgba(15, 138, 95, .35);
+    background: linear-gradient(135deg, rgba(15, 138, 95, .1), rgba(255, 255, 255, .5));
+}
+html[data-bs-theme="dark"] .glass-panel,
+html[data-bs-theme="dark"] .card.glass-panel {
+    background: linear-gradient(135deg, rgba(126, 208, 165, .1), rgba(30, 41, 35, .6));
+    border-color: rgba(126, 208, 165, .22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--bad-card-shadow);
+}
+html[data-bs-theme="dark"] .glass-panel--tint,
+html[data-bs-theme="dark"] .card.glass-panel--tint {
+    border-color: rgba(126, 208, 165, .4);
+    background: linear-gradient(135deg, rgba(126, 208, 165, .16), rgba(30, 41, 35, .62));
+}
+
+/* --- Nút kính: giữ nguyên chiều cao/bo góc của .btn (đúng cặp với nút thường) --- */
+.btn-glass {
+    background: rgba(255, 255, 255, .4);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+    color: var(--bs-body-color);
+}
+.btn-glass--primary {
+    background: rgba(15, 138, 95, .12);
+    border-color: rgba(15, 138, 95, .4);
+    color: var(--bad-primary-text);
+}
+.btn-glass--danger {
+    background: rgba(207, 36, 49, .1);
+    border-color: rgba(207, 36, 49, .4);
+    color: var(--bad-sale);
+}
+.btn-glass:hover { background: rgba(255, 255, 255, .6); color: var(--bs-body-color); }
+.btn-glass--primary:hover { background: rgba(15, 138, 95, .2); color: var(--bad-primary-dark); }
+.btn-glass--danger:hover { background: rgba(207, 36, 49, .18); color: #b0222f; }
+html[data-bs-theme="dark"] .btn-glass {
+    background: rgba(126, 208, 165, .1);
+    border-color: rgba(126, 208, 165, .25);
+    color: var(--bs-body-color);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+html[data-bs-theme="dark"] .btn-glass--primary {
+    background: rgba(126, 208, 165, .16);
+    border-color: rgba(126, 208, 165, .45);
+    color: #a5e2c2;
+}
+html[data-bs-theme="dark"] .btn-glass--danger {
+    background: rgba(255, 143, 152, .14);
+    border-color: rgba(255, 143, 152, .45);
+    color: #ff8f98;
+}
+html[data-bs-theme="dark"] .btn-glass:hover { background: rgba(126, 208, 165, .2); color: var(--bs-body-color); }
+html[data-bs-theme="dark"] .btn-glass--primary:hover { background: rgba(126, 208, 165, .26); color: #c9efdb; }
+html[data-bs-theme="dark"] .btn-glass--danger:hover { background: rgba(255, 143, 152, .24); color: #ffb3ba; }
+
+/* --- Bảng kính: nền trong, tiêu đề nhuộm màu, hàng hover nhẹ --- */
+.table-glass {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--bs-body-color);
+    --bs-table-border-color: var(--bad-border);
+}
+.table-glass thead th,
+.card .table-glass thead th {
+    background: rgba(15, 138, 95, .08);
+    color: var(--bad-primary-text);
+    border-bottom: 1px solid var(--bad-border);
+}
+.table-glass tbody tr,
+.card .table-glass tbody tr { background: rgba(255, 255, 255, .38); }
+.table-glass tbody tr:hover,
+.card .table-glass tbody tr:hover { background: rgba(15, 138, 95, .07); }
+html[data-bs-theme="dark"] .table-glass thead th,
+html[data-bs-theme="dark"] .card .table-glass thead th {
+    background: rgba(126, 208, 165, .1);
+    color: #a5e2c2;
+}
+html[data-bs-theme="dark"] .table-glass tbody tr,
+html[data-bs-theme="dark"] .card .table-glass tbody tr { background: rgba(30, 41, 35, .5); }
+html[data-bs-theme="dark"] .table-glass tbody tr:hover,
+html[data-bs-theme="dark"] .card .table-glass tbody tr:hover { background: rgba(126, 208, 165, .08); }
+
+/* Lỗi chữ tiêu đề bảng xám đậm trên nền tối (Đơn hàng / So sánh): đổi theo token */
+html[data-bs-theme="dark"] .card .table thead th {
+    background: var(--bad-surface-muted);
+    color: var(--bad-muted);
+}
+
+/* --- Checkout: dòng hàng kính + giá đóng khung + ảnh to hơn --- */
+.summary-thumb { width: 64px; height: 64px; flex: 0 0 64px; }
+.summary-lines > li {
+    padding: .5rem .6rem;
+    border: 1px solid rgba(15, 138, 95, .22);
+    border-radius: .65rem;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .35));
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+}
+.summary-lines > li > span {
+    padding: .2rem .5rem;
+    border: 1px solid rgba(15, 138, 95, .35);
+    border-radius: .5rem;
+    background: rgba(15, 138, 95, .08);
+    white-space: nowrap;
+}
+html[data-bs-theme="dark"] .summary-lines > li {
+    border-color: rgba(126, 208, 165, .25);
+    background: linear-gradient(135deg, rgba(126, 208, 165, .1), rgba(30, 41, 35, .55));
+}
+html[data-bs-theme="dark"] .summary-lines > li > span {
+    border-color: rgba(126, 208, 165, .4);
+    background: rgba(126, 208, 165, .12);
+}
+
+/* --- Chữ gợi ý thu gọn: mở khi hover HOẶC focus/chạm vào khối cha --- */
+.checkout-hint {
+    max-height: 0;
+    opacity: 0;
+    margin: 0;
+    overflow: hidden;
+    transition: max-height .25s var(--bad-ease-out, ease), opacity .2s ease, margin .25s ease;
+}
+.pick-card:hover .checkout-hint,
+.pick-card:focus-within .checkout-hint,
+.summary-card:hover .checkout-hint,
+.summary-card:focus-within .checkout-hint {
+    max-height: 8rem;
+    opacity: 1;
+    margin-top: .35rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    .checkout-hint { transition: none; }
+}
+
+/* =========================================================================
+   32. Bộ số lượng DÙNG CHUNG (giỏ hàng + chi tiết sản phẩm):
+   nút − / + tròn kính mờ, ô nhập gọn lại một chút.
+   ========================================================================= */
+.quantity-group .btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 138, 95, .1);
+    border: 1px solid rgba(15, 138, 95, .35);
+    color: var(--bad-primary-text);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+}
+.quantity-group .btn:hover:not(:disabled) { background: rgba(15, 138, 95, .2); color: var(--bad-primary-dark); }
+.quantity-group .form-control { height: 2.25rem; padding: .25rem .4rem; }
+html[data-bs-theme="dark"] .quantity-group .btn {
+    background: rgba(126, 208, 165, .14);
+    border-color: rgba(126, 208, 165, .4);
+    color: #a5e2c2;
+}
+html[data-bs-theme="dark"] .quantity-group .btn:hover:not(:disabled) { background: rgba(126, 208, 165, .26); color: #c9efdb; }
+
+/* =========================================================================
+   33. Kính mờ đợt 4: dropdown tài khoản, panel tóm tắt, bảng kính bo góc,
+   nút tròn, badge tiêu đề nhỏ lại, modal kính (voucher).
+   ========================================================================= */
+
+/* --- Dropdown tài khoản --- */
+.navbar-bad .dropdown-menu {
+    background: rgba(255, 255, 255, .78);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), var(--bad-card-shadow-hover);
+}
+html[data-bs-theme="dark"] .navbar-bad .dropdown-menu {
+    background: rgba(30, 41, 35, .82);
+    border-color: rgba(126, 208, 165, .22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--bad-card-shadow-hover);
+}
+.navbar-bad .dropdown-item { border-radius: .5rem; }
+.navbar-bad .dropdown-item:hover,
+.navbar-bad .dropdown-item:focus { background: rgba(15, 138, 95, .12); color: var(--bad-primary-text); }
+html[data-bs-theme="dark"] .navbar-bad .dropdown-item:hover,
+html[data-bs-theme="dark"] .navbar-bad .dropdown-item:focus { background: rgba(126, 208, 165, .14); color: #a5e2c2; }
+.navbar-bad .dropdown-item.text-danger:hover,
+.navbar-bad .dropdown-item.text-danger:focus { background: rgba(207, 36, 49, .12); color: #b0222f; }
+html[data-bs-theme="dark"] .navbar-bad .dropdown-item.text-danger:hover,
+html[data-bs-theme="dark"] .navbar-bad .dropdown-item.text-danger:focus { background: rgba(255, 143, 152, .14); color: #ff8f98; }
+
+/* --- Panel tóm tắt (giỏ hàng + thanh toán) --- */
+.summary-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .45));
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .6);
+}
+html[data-bs-theme="dark"] .summary-card {
+    background: linear-gradient(135deg, rgba(126, 208, 165, .1), rgba(30, 41, 35, .62));
+    border-color: rgba(126, 208, 165, .22);
+}
+
+/* --- Bảng kính THẬT + bo góc: đặt class lên thẻ .table-responsive bao bảng --- */
+.table-glass-wrap {
+    border: 1px solid rgba(15, 138, 95, .25);
+    border-radius: var(--bs-border-radius-lg);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .3));
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), var(--bad-card-shadow);
+}
+html[data-bs-theme="dark"] .table-glass-wrap {
+    border-color: rgba(126, 208, 165, .25);
+    background: linear-gradient(135deg, rgba(126, 208, 165, .08), rgba(30, 41, 35, .5));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), var(--bad-card-shadow);
+}
+.table-glass-wrap .table { --bs-table-bg: transparent; }
+.table-glass-wrap .table thead th,
+.card .table-glass-wrap .table thead th { background: rgba(15, 138, 95, .1); }
+html[data-bs-theme="dark"] .table-glass-wrap .table thead th,
+html[data-bs-theme="dark"] .card .table-glass-wrap .table thead th { background: rgba(126, 208, 165, .12); }
+.table-glass-wrap .table tbody tr,
+.card .table-glass-wrap .table tbody tr { background: transparent; }
+.table-glass-wrap .table tbody tr:hover,
+.card .table-glass-wrap .table tbody tr:hover { background: rgba(15, 138, 95, .07); }
+html[data-bs-theme="dark"] .table-glass-wrap .table tbody tr:hover,
+html[data-bs-theme="dark"] .card .table-glass-wrap .table tbody tr:hover { background: rgba(126, 208, 165, .08); }
+
+/* --- Nút tròn thật sự (xoá địa chỉ / xoá dòng giỏ) --- */
+.btn-round {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* --- Badge计数 trong tiêu đề trang: nhỏ lại, hết to bằng tiêu đề --- */
+.page-title .badge {
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .35em .7em;
+    vertical-align: middle;
+    background: rgba(15, 138, 95, .14);
+    border: 1px solid rgba(15, 138, 95, .35);
+    color: var(--bad-primary-text);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html[data-bs-theme="dark"] .page-title .badge {
+    background: rgba(126, 208, 165, .16);
+    border-color: rgba(126, 208, 165, .4);
+    color: #a5e2c2;
+}
+
+/* --- Modal kính (voucher): cùng họ với glass-panel, animation ngắn --- */
+.modal-content {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .6));
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: var(--bs-border-radius-lg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), var(--bad-card-shadow-hover);
+    color: var(--bs-body-color);
+}
+html[data-bs-theme="dark"] .modal-content {
+    background: linear-gradient(135deg, rgba(30, 41, 35, .88), rgba(24, 33, 28, .78));
+    border-color: rgba(126, 208, 165, .25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--bad-card-shadow-hover);
+}
+.modal-header, .modal-footer { border-color: rgba(15, 138, 95, .2); }
+html[data-bs-theme="dark"] .modal-header,
+html[data-bs-theme="dark"] .modal-footer { border-color: rgba(126, 208, 165, .2); }
+.modal.fade .modal-dialog { transform: translateY(16px) scale(.96); transition: transform .25s var(--bad-ease-out), opacity .2s ease; }
+.modal.show .modal-dialog { transform: none; }
+
+/* =========================================================================
+   34. Giỏ hàng: lọc/sắp xếp/chọn nhóm + phân trang client; hidden phải thắng
+   display:block của cart-table trên mobile; nút Trước/Sau kính mờ.
+   ========================================================================= */
+[hidden] { display: none !important; }
+
+.cart-filter-input { width: 11rem; }
+@media (max-width: 575.98px) { .cart-filter-input { width: 100%; } }
+
+.cart-col-check { width: 2.5rem; }
+.cart-bulk-bar { padding: .5rem .75rem; }
+
+.cart-sort-btn {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    padding: .15rem .35rem;
+    border-radius: .4rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+.cart-sort-btn:hover, .cart-sort-btn:focus-visible { color: var(--bad-primary-text); background: rgba(15, 138, 95, .1); }
+html[data-bs-theme="dark"] .cart-sort-btn:hover,
+html[data-bs-theme="dark"] .cart-sort-btn:focus-visible { color: #a5e2c2; background: rgba(126, 208, 165, .14); }
+
+/* Giữ nguyên chỗ của nút Cập nhật để hàng không nhảy khi nút ẩn/hiện */
+.cart-qty-clean [data-cart-update] { visibility: hidden; opacity: 0; pointer-events: none; }
+
+/* Phân trang client dùng lại kiểu .catalog-pager; nút là <button> nên bổ sung hover */
+.catalog-pager button.page-link { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+    .catalog-pager button.page-link:hover {
+        border-color: var(--bs-primary);
+        background: var(--bs-primary-bg-subtle);
+        color: var(--bad-primary-dark);
+        transform: translateY(-1px);
+    }
+}
+/* Trước/Sau: kính mờ thay vì nền trắng đặc */
+.catalog-pager .page-link.page-step {
+    background: rgba(255, 255, 255, .55);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    border-color: rgba(15, 138, 95, .3);
+}
+html[data-bs-theme="dark"] .catalog-pager .page-link.page-step {
+    background: rgba(126, 208, 165, .12);
+    border-color: rgba(126, 208, 165, .35);
+}
+
+/* =========================================================================
+   35. LIQUID GLASS đúng nghĩa (theo tham chiếu ByQ): blur mạnh + specular +
+   spring easing + hover nâng/nhấn. Kèm các rule sống còn của giỏ hàng để
+   thiếu mục 34 cũng không hỏng hành vi.
+   ========================================================================= */
+:root {
+    --ios-ease: cubic-bezier(.25, .46, .45, .94);
+    --ios-spring: cubic-bezier(.22, 1.28, .36, 1);
+    --glass-blur: blur(24px) saturate(170%);
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .12);
+    --glass-glow-primary: 0 10px 26px rgba(15, 138, 95, .28);
+    --glass-glow-danger: 0 10px 26px rgba(207, 36, 49, .26);
+}
+html[data-bs-theme="dark"] {
+    --glass-specular: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .05);
+    --glass-glow-primary: 0 10px 30px rgba(126, 208, 165, .22);
+    --glass-glow-danger: 0 10px 30px rgba(255, 143, 152, .22);
+}
+
+/* Bề mặt kính: blur sâu + ánh specular cạnh trên/dưới */
+.glass-panel, .card.glass-panel,
+.summary-card, .table-glass-wrap,
+.modal-content, .navbar-bad .dropdown-menu {
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-specular), var(--bad-card-shadow-hover);
+}
+
+/* Nút: spring + nâng khi hover + nhấn lún khi active (mọi nút, không chỉ glass) */
+.btn {
+    transition: transform .18s var(--ios-spring), box-shadow .18s var(--ios-ease),
+                background-color .15s var(--ios-ease), border-color .15s var(--ios-ease),
+                color .15s var(--ios-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled):hover { transform: translateY(-2px); }
+    .btn-primary:not(:disabled):hover,
+    .btn-accent:not(:disabled):hover,
+    .btn-glass--primary:not(:disabled):hover { box-shadow: var(--glass-specular), var(--glass-glow-primary); }
+    .btn-danger:not(:disabled):hover,
+    .btn-outline-danger:not(:disabled):hover,
+    .btn-glass--danger:not(:disabled):hover { box-shadow: var(--glass-specular), var(--glass-glow-danger); }
+    .btn-glass:not(:disabled):hover { background: rgba(255, 255, 255, .62); }
+    .btn-glass--primary:not(:disabled):hover { background: rgba(15, 138, 95, .22); }
+    .btn-glass--danger:not(:disabled):hover { background: rgba(207, 36, 49, .2); }
+    html[data-bs-theme="dark"] .btn-glass:not(:disabled):hover { background: rgba(126, 208, 165, .2); }
+    html[data-bs-theme="dark"] .btn-glass--primary:not(:disabled):hover { background: rgba(126, 208, 165, .28); }
+    html[data-bs-theme="dark"] .btn-glass--danger:not(:disabled):hover { background: rgba(255, 143, 152, .26); }
+}
+.btn:not(:disabled):active { transform: translateY(0) scale(.96); transition-duration: .06s; }
+
+/* Menu tài khoản: trượt ngang kiểu iOS thay vì đứng yên */
+.account-page .account-nav .list-group-item {
+    transition: transform .18s var(--ios-spring), background-color .15s var(--ios-ease),
+                border-color .15s var(--ios-ease), box-shadow .18s var(--ios-ease);
+}
+.account-page .account-nav .list-group-item:hover { transform: translateX(4px); box-shadow: var(--glass-specular); }
+
+/* --- Rule sống còn của giỏ hàng (nhắc lại để thiếu mục 34 vẫn chạy) --- */
+[hidden] { display: none !important; }
+.cart-qty-clean [data-cart-update] { visibility: hidden; opacity: 0; pointer-events: none; }
+.cart-filter-input { width: 11rem; }
+@media (max-width: 575.98px) { .cart-filter-input { width: 100%; } }
+.cart-col-check { width: 2.5rem; }
+.cart-bulk-bar { padding: .5rem .75rem; }
+.cart-sort-btn {
+    border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600;
+    padding: .15rem .35rem; border-radius: .4rem;
+    display: inline-flex; align-items: center; gap: .3rem;
+    transition: color .15s var(--ios-ease), background-color .15s var(--ios-ease);
+}
+.cart-sort-btn:hover, .cart-sort-btn:focus-visible { color: var(--bad-primary-text); background: rgba(15, 138, 95, .1); }
+html[data-bs-theme="dark"] .cart-sort-btn:hover,
+html[data-bs-theme="dark"] .cart-sort-btn:focus-visible { color: #a5e2c2; background: rgba(126, 208, 165, .14); }
+.catalog-pager button.page-link { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+    .catalog-pager button.page-link:hover {
+        border-color: var(--bs-primary); background: var(--bs-primary-bg-subtle);
+        color: var(--bad-primary-dark); transform: translateY(-1px);
+    }
+}
+.catalog-pager .page-link.page-step {
+    background: rgba(255, 255, 255, .55);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    border-color: rgba(15, 138, 95, .3);
+}
+html[data-bs-theme="dark"] .catalog-pager .page-link.page-step {
+    background: rgba(126, 208, 165, .12);
+    border-color: rgba(126, 208, 165, .35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn:hover, .account-page .account-nav .list-group-item:hover { transform: none; }
+}
+
+/* =========================================================================
+   36. Chế độ "Chọn nhiều" của giỏ hàng: mặc định ẨN cột checkbox + thanh xoá
+   nhóm; chỉ hiện khi bật. Dòng được chọn nhuộm xanh + vạch trái.
+   ========================================================================= */
+.cart-table .cart-col-check { display: none; }
+.cart-table.cart-select-mode .cart-col-check { display: table-cell; }
+.cart-table.cart-select-mode tbody tr[data-cart-row] { cursor: pointer; }
+.cart-table tbody tr.cart-row-selected,
+.card .cart-table tbody tr.cart-row-selected {
+    background: rgba(15, 138, 95, .12) !important;
+    box-shadow: inset 3px 0 0 var(--bs-primary);
+}
+html[data-bs-theme="dark"] .cart-table tbody tr.cart-row-selected,
+html[data-bs-theme="dark"] .card .cart-table tbody tr.cart-row-selected {
+    background: rgba(126, 208, 165, .14) !important;
+    box-shadow: inset 3px 0 0 var(--bad-primary-text);
+}
+@media (max-width: 767.98px) {
+    .cart-table.cart-select-mode td.cart-col-check { display: flex; }
+}
+
+/* =========================================================================
+   37. LIQUID GLASS bản ByQ: kính sâu (blur 28 + specular + bóng sâu) và
+   chuyển động NHÚN spring (không còn fade buồn). Giữ dáng nút pill của site;
+   chỉ đổi vật liệu kính + nhịp chuyển động theo tham chiếu ByQ.
+   ========================================================================= */
+:root {
+    --ios-spring-bounce: cubic-bezier(.22, 1.28, .36, 1);
+    --glass-blur-deep: blur(28px) saturate(170%);
+    --glass-radius: 20px;
+    --glass-radius-modal: 24px;
+    --glass-shadow-light: 0 16px 40px rgba(16, 24, 40, .16);
+    --glass-shadow-dark: 0 20px 50px rgba(0, 0, 0, .45);
+    --glass-specular-light: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(255, 255, 255, .18);
+    --glass-specular-dark: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .05);
+}
+
+/* --- Vật liệu kính: trong hơn, blur sâu, ánh cạnh trên/dưới, bóng sâu --- */
+.glass-panel, .card.glass-panel,
+.summary-card, .table-glass-wrap {
+    backdrop-filter: var(--glass-blur-deep);
+    -webkit-backdrop-filter: var(--glass-blur-deep);
+    border-radius: var(--glass-radius);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .32) 45%, rgba(255, 255, 255, .46));
+    border: 1px solid rgba(255, 255, 255, .62);
+    box-shadow: var(--glass-specular-light), var(--glass-shadow-light);
+}
+html[data-bs-theme="dark"] .glass-panel,
+html[data-bs-theme="dark"] .card.glass-panel,
+html[data-bs-theme="dark"] .summary-card,
+html[data-bs-theme="dark"] .table-glass-wrap {
+    background: linear-gradient(135deg, rgba(126, 208, 165, .12), rgba(16, 22, 19, .42) 45%, rgba(30, 41, 35, .52));
+    border-color: rgba(255, 255, 255, .16);
+    box-shadow: var(--glass-specular-dark), var(--glass-shadow-dark);
+}
+.navbar-bad .dropdown-menu {
+    border-radius: 16px;
+    backdrop-filter: var(--glass-blur-deep);
+    -webkit-backdrop-filter: var(--glass-blur-deep);
+    box-shadow: var(--glass-specular-light), var(--glass-shadow-light);
+}
+html[data-bs-theme="dark"] .navbar-bad .dropdown-menu {
+    box-shadow: var(--glass-specular-dark), var(--glass-shadow-dark);
+}
+.modal-content {
+    border-radius: var(--glass-radius-modal);
+    backdrop-filter: var(--glass-blur-deep);
+    -webkit-backdrop-filter: var(--glass-blur-deep);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .55) 45%, rgba(255, 255, 255, .68));
+    box-shadow: var(--glass-specular-light), var(--glass-shadow-light);
+}
+html[data-bs-theme="dark"] .modal-content {
+    background: linear-gradient(135deg, rgba(24, 33, 28, .78), rgba(16, 22, 19, .7) 45%, rgba(30, 41, 35, .74));
+    border-color: rgba(255, 255, 255, .16);
+    box-shadow: var(--glass-specular-dark), var(--glass-shadow-dark);
+}
+
+/* --- Nhịp chuyển động NHÚN (spring overshoot) thay vì fade đều đều --- */
+@keyframes glassPanelIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes glassRowIn   { from { opacity: 0; transform: translateY(8px); }        to { opacity: 1; transform: none; } }
+@keyframes glassDropIn  { from { opacity: 0; transform: scaleY(.85) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes glassToastIn { from { opacity: 0; transform: translateY(-18px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes glassToastOut{ from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-12px) scale(.96); } }
+
+/* Khối kính nảy nhẹ khi vào trang. Loại trừ phần tử có data-aos để không
+   đánh nhau với hiệu ứng cuộn của AOS (tránh nhấp nháy hiện–ẩn–hiện). */
+.glass-panel:not([data-aos]), .card.glass-panel:not([data-aos]),
+.summary-card:not([data-aos]), .table-glass-wrap:not([data-aos]) {
+    animation: glassPanelIn .45s var(--ios-spring-bounce) backwards;
+}
+/* Hàng bảng vào lần lượt kiểu ByQ. KHÔNG áp cho giỏ hàng vì cart.js xếp lại
+   hàng mỗi lần lọc/sắp xếp → sẽ nhấp nháy mỗi keystroke. */
+.table-glass:not(.cart-table) tbody tr { animation: glassRowIn .3s var(--ios-ease) backwards; }
+.table-glass:not(.cart-table) tbody tr:nth-child(1) { animation-delay: .04s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(2) { animation-delay: .07s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(3) { animation-delay: .10s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(4) { animation-delay: .13s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(5) { animation-delay: .16s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(6) { animation-delay: .19s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(7) { animation-delay: .22s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(8) { animation-delay: .25s; }
+.table-glass:not(.cart-table) tbody tr:nth-child(n+9) { animation-delay: .28s; }
+
+.navbar-bad .dropdown-menu.show,
+.theme-switch:hover .theme-switch-opts,
+.theme-switch:focus-within .theme-switch-opts {
+    animation: glassDropIn .25s var(--ios-spring-bounce);
+    transform-origin: top center;
+}
+.modal.fade .modal-dialog {
+    transform: translateY(28px) scale(.94);
+    transition: transform .35s var(--ios-spring-bounce), opacity .2s var(--ios-ease);
+}
+.modal.show .modal-dialog { transform: none; }
+body .swal2-toast.bad-toast { animation: glassToastIn .4s var(--ios-spring-bounce) backwards; }
+body .swal2-toast.bad-toast.swal2-toast-hide { animation: glassToastOut .22s var(--ios-ease) forwards; }
+
+/* Nút: nhún khi nhấn, nảy khi thả; nút tròn/icon phóng to kiểu ByQ btn-icon */
+.btn {
+    transition: transform .22s var(--ios-spring-bounce), box-shadow .2s var(--ios-ease),
+                background-color .15s var(--ios-ease), border-color .15s var(--ios-ease),
+                color .15s var(--ios-ease);
+}
+.btn:not(:disabled):active { transform: scale(.95); transition-duration: .06s; }
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled):hover { transform: translateY(-2px); }
+    .btn-round:not(:disabled):hover,
+    .btn-icon:not(:disabled):hover,
+    .quantity-group .btn:not(:disabled):hover { transform: scale(1.1); }
+    .product-card:hover, .card.product-card:hover,
+    .quick-tile:hover, .brand-tile:hover {
+        transform: translateY(-6px) scale(1.02) rotate(-.45deg) !important;
+        transition: transform .3s var(--ios-spring-bounce), box-shadow .25s var(--ios-ease);
+    }
+}
+
+/* Giảm chuyển động: tắt nảy, giữ nội dung đọc được */
+@media (prefers-reduced-motion: reduce) {
+   .glass-panel, .card.glass-panel, .summary-card, .table-glass-wrap,
+.table-glass tbody tr, .navbar-bad .dropdown-menu.show { animation: none !important; }
+body .swal2-toast.bad-toast {
+animation-duration: .01ms !important;
+animation-iteration-count: 1 !important;
+}
+    body .swal2-toast.bad-toast { animation: none !important; }
+    .btn:hover, .btn-round:hover, .btn-icon:hover, .quantity-group .btn:hover,
+    .product-card:hover, .quick-tile:hover, .brand-tile:hover { transform: none !important; }
+    .modal.fade .modal-dialog { transition: none; transform: none; }
+}
+
+/* =========================================================================
+   38. LIQUID GLASS thật: gradient ĐA SẮC (mint → teal → forest → amber),
+   ánh specular cạnh trên, cạnh dưới tối, sheen quét khi hover.
+   Thay nền phẳng "xanh + viền xanh" bằng kính có chiều sâu.
+   Prefix `html` cho các rule scoped để thắng account-orders.css (nạp sau).
+   ========================================================================= */
+:root {
+    --lg-edge-top: rgba(15, 138, 95, .42);
+    --lg-edge-side: rgba(15, 138, 95, .30);
+    --lg-edge-bottom: rgba(15, 138, 95, .24);
+    --lg-specular: inset 0 1px 0 rgba(255, 255, 255, .85),
+                   inset 0 -1px 0 rgba(15, 138, 95, .12),
+                   inset 1px 0 0 rgba(255, 255, 255, .35);
+    --lg-depth: 0 10px 26px rgba(16, 24, 40, .14);
+    --lg-sheen: radial-gradient(120% 90% at 10% -12%, rgba(255, 255, 255, .78), rgba(255, 255, 255, 0) 62%);
+    --lg-surface: linear-gradient(135deg,
+        rgba(255, 255, 255, .84) 0%, rgba(217, 242, 232, .54) 36%,
+        rgba(207, 244, 252, .34) 68%, rgba(255, 255, 255, .68) 100%);
+    --lg-tint: linear-gradient(135deg,
+        rgba(15, 138, 95, .18) 0%, rgba(45, 212, 191, .12) 38%,
+        rgba(255, 255, 255, .58) 76%, rgba(255, 183, 3, .12) 100%);
+    --lg-danger: linear-gradient(135deg,
+        rgba(207, 36, 49, .18) 0%, rgba(255, 143, 152, .12) 38%,
+        rgba(255, 255, 255, .58) 76%, rgba(255, 183, 3, .10) 100%);
+    --lg-tint-edge: rgba(15, 138, 95, .42);
+}
+html[data-bs-theme="dark"] {
+    --lg-edge-top: rgba(126, 208, 165, .45);
+    --lg-edge-side: rgba(126, 208, 165, .32);
+    --lg-edge-bottom: rgba(126, 208, 165, .26);
+    --lg-specular: inset 0 1px 0 rgba(255, 255, 255, .22),
+                   inset 0 -1px 0 rgba(0, 0, 0, .42),
+                   inset 1px 0 0 rgba(255, 255, 255, .07);
+    --lg-depth: 0 14px 34px rgba(0, 0, 0, .52);
+    --lg-sheen: radial-gradient(120% 90% at 10% -12%, rgba(255, 255, 255, .17), rgba(255, 255, 255, 0) 62%);
+    --lg-surface: linear-gradient(135deg,
+        rgba(126, 208, 165, .20) 0%, rgba(45, 212, 191, .10) 36%,
+        rgba(8, 18, 14, .60) 72%, rgba(126, 208, 165, .13) 100%);
+    --lg-tint: linear-gradient(135deg,
+        rgba(126, 208, 165, .28) 0%, rgba(45, 212, 191, .13) 38%,
+        rgba(8, 18, 14, .56) 74%, rgba(255, 209, 102, .11) 100%);
+    --lg-danger: linear-gradient(135deg,
+        rgba(255, 143, 152, .26) 0%, rgba(255, 99, 132, .12) 38%,
+        rgba(22, 10, 12, .56) 74%, rgba(255, 209, 102, .09) 100%);
+    --lg-tint-edge: rgba(126, 208, 165, .48);
+}
+
+/* --- Bề mặt kính: đa sắc + specular + cạnh trên sáng / cạnh dưới tối --- */
+.glass-panel, .card.glass-panel,
+.summary-card, .table-glass-wrap, .cart-bulk-bar,
+.modal-content, .navbar-bad .dropdown-menu {
+    background-image: var(--lg-sheen), var(--lg-surface);
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+    box-shadow: var(--lg-specular), var(--lg-depth);
+}
+.glass-panel--tint, .card.glass-panel--tint {
+    background-image: var(--lg-sheen), var(--lg-tint);
+    border-top-color: var(--lg-tint-edge);
+}
+
+/* --- Nút kính: cùng vật liệu, thêm sheen quét khi hover --- */
+.btn-glass, .btn-glass--primary, .btn-glass--danger {
+    position: relative;
+    overflow: hidden;
+    background-image: var(--lg-sheen), var(--lg-surface);
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+    box-shadow: var(--lg-specular), 0 6px 16px rgba(0, 0, 0, .22);
+}
+.btn-glass--primary { background-image: var(--lg-sheen), var(--lg-tint); border-top-color: var(--lg-tint-edge); color: var(--bad-primary-text); }
+.btn-glass--danger  { background-image: var(--lg-sheen), var(--lg-danger); color: var(--bad-sale); }
+html[data-bs-theme="dark"] .btn-glass--primary { color: #a5e2c2; }
+html[data-bs-theme="dark"] .btn-glass--danger { color: #ff8f98; }
+
+.btn-glass::after,
+html .account-page .account-nav .list-group-item::after,
+html .account-page .account-stat::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .30) 48%, transparent 64%);
+    transform: translateX(-130%);
+    transition: transform .6s var(--ios-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+    .btn-glass:not(:disabled):hover::after,
+    html .account-page .account-nav .list-group-item:hover::after,
+    html .account-page .account-stat:hover::after { transform: translateX(130%); }
+    .btn-glass:not(:disabled):hover,
+    html .account-page .account-nav .list-group-item:hover {
+        background-image: var(--lg-sheen), var(--lg-tint);
+        border-top-color: var(--lg-tint-edge);
+    }
+    .btn-glass--danger:not(:disabled):hover { background-image: var(--lg-sheen), var(--lg-danger); }
+}
+
+/* --- Menu tài khoản + ô thống kê: hết nền xanh phẳng --- */
+html .account-page .account-nav .list-group-item {
+    position: relative;
+    overflow: hidden;
+    background-image: var(--lg-sheen), var(--lg-surface);
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+    box-shadow: var(--lg-specular), 0 6px 16px rgba(0, 0, 0, .18);
+}
+html .account-page .account-nav .list-group-item.active {
+    background-image: var(--lg-sheen), var(--lg-tint);
+    border-top-color: var(--lg-tint-edge);
+    color: var(--bad-primary-text);
+    box-shadow: var(--lg-specular), inset 3px 0 0 var(--bad-primary-text), var(--lg-depth);
+}
+html[data-bs-theme="dark"] .account-page .account-nav .list-group-item.active { color: #a5e2c2; }
+html .account-page .account-stat { position: relative; overflow: hidden; }
+
+/* --- Chip đang chọn: cùng họ kính, không còn mảng phẳng --- */
+html .filter-chip,
+html .price-chip.active,
+html .variant-chip.active,
+html .btn-check:checked + .variant-chip {
+    background-image: var(--lg-sheen), var(--lg-tint);
+    border-color: var(--lg-tint-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-glass::after,
+    html .account-page .account-nav .list-group-item::after,
+    html .account-page .account-stat::after { transition: none; transform: translateX(-130%); }
+}
+
+/* =========================================================================
+   39. Sửa vòng đời animation toast.
+   Lỗi gốc: mục 37 gán `animation` ngay trên class nền .bad-toast nên ĐÈ mất
+   animation ẩn của SweetAlert2 (.swal2-hide). Trình duyệt không phát
+   animationend → SweetAlert2 không bao giờ gỡ popup → toast kẹt vĩnh viễn,
+   bấm × cũng không tắt, và nhịp nhún lúc hiện bị mất.
+   Cách sửa: chỉ gán animation khi Swal gắn class show/hide tương ứng.
+   ========================================================================= */
+body .swal2-toast.bad-toast { animation: none; }
+
+body .swal2-toast.bad-toast.swal2-show,
+body .swal2-toast.bad-toast.swal2-toast-show {
+    animation: glassToastIn .42s var(--ios-spring-bounce) both;
+}
+body .swal2-toast.bad-toast.swal2-hide,
+body .swal2-toast.bad-toast.swal2-toast-hide {
+    animation: glassToastOut .2s var(--ios-ease) forwards;
+}
+
+/* Giảm chuyển động: vẫn phải chạy animation ẩn thật nhanh để Swal gỡ popup,
+   không được đặt animation:none ở trạng thái hide (sẽ kẹt lại như lỗi cũ). */
+@media (prefers-reduced-motion: reduce) {
+    body .swal2-toast.bad-toast.swal2-show,
+    body .swal2-toast.bad-toast.swal2-toast-show { animation-duration: .01s; }
+    body .swal2-toast.bad-toast.swal2-hide,
+    body .swal2-toast.bad-toast.swal2-toast-hide { animation-duration: .01s; }
+}
+
+/* =========================================================================
+   39. Gợi ý sửa email gõ nhầm + vòng đời animation toast.
+   Toast: chỉ gán animation khi Swal gắn class show/hide; gán ở class nền sẽ
+   đè animation ẩn → không có animationend → toast kẹt vĩnh viễn.
+   ========================================================================= */
+.email-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+    margin-top: .4rem;
+    padding: .45rem .6rem;
+    border-radius: .6rem;
+    font-size: .82rem;
+    line-height: 1.4;
+    color: var(--bs-body-color);
+    background-image: var(--lg-sheen), var(--lg-tint);
+    border: 1px solid var(--lg-tint-edge);
+    box-shadow: var(--lg-specular);
+    animation: glassPanelIn .3s var(--ios-spring-bounce) backwards;
+}
+.email-suggest .bi { color: var(--bad-warning-text); }
+.email-suggest strong { color: var(--bad-primary-text); overflow-wrap: anywhere; }
+html[data-bs-theme="dark"] .email-suggest strong { color: #a5e2c2; }
+.email-suggest .btn { margin-left: auto; }
+
+body .swal2-toast.bad-toast { animation: none; }
+body .swal2-toast.bad-toast.swal2-show,
+body .swal2-toast.bad-toast.swal2-toast-show { animation: glassToastIn .42s var(--ios-spring-bounce) both; }
+body .swal2-toast.bad-toast.swal2-hide,
+body .swal2-toast.bad-toast.swal2-toast-hide { animation: glassToastOut .2s var(--ios-ease) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    .email-suggest { animation: none; }
+    body .swal2-toast.bad-toast.swal2-show,
+    body .swal2-toast.bad-toast.swal2-toast-show,
+    body .swal2-toast.bad-toast.swal2-hide,
+    body .swal2-toast.bad-toast.swal2-toast-hide { animation-duration: .01s; }
+}
+
+/* =========================================================================
+   40. TỐI ƯU HIỆU NĂNG — giảm chi phí backdrop-filter, GIỮ NGUYÊN animation.
+   Blur phải lấy mẫu lại pixel phía sau MỖI khung hình; animation chỉ đổi
+   transform/opacity nên GPU xử lý rất rẻ. Vì vậy: cắt blur, giữ nhịp nhún.
+   ========================================================================= */
+
+/* 40.1 Bề mặt TĨNH nằm trên nền phẳng của trang: blur không tạo khác biệt
+   hình ảnh nào (phía sau là một màu đặc), chỉ tốn GPU mỗi lần cuộn.
+   Tắt blur, giữ nguyên gradient đa sắc + specular + viền + bo góc. */
+.glass-panel, .card.glass-panel,
+.table-glass-wrap, .cart-bulk-bar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* 40.2 Phần tử NHỎ và LẶP LẠI nhiều lần (mỗi nút kính, mỗi ô +/−, mỗi dòng
+   tóm tắt): mỗi phần tử là một lớp blur riêng → rất đắt. Chúng nằm trên thẻ
+   đã đặc nên bỏ blur không đổi giao diện. */
+.btn-glass, .btn-glass--primary, .btn-glass--danger,
+.quantity-group .btn,
+.page-title .badge,
+.catalog-pager .page-link.page-step,
+.summary-lines > li,
+body .swal2-popup .swal2-confirm,
+body .swal2-popup .swal2-cancel,
+body .swal2-toast.bad-toast .bad-toast__close {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* 40.3 Bề mặt DÍNH (sticky) có nội dung cuộn phía sau → giữ blur nhưng nhẹ. */
+.summary-card {
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+/* 40.4 Lớp phủ NỔI thật (modal / dropdown / toast): giữ blur, giảm bán kính
+   28 → 14. Ở độ đục hiện tại mắt gần như không phân biệt được. */
+.modal-content {
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+.navbar-bad .dropdown-menu,
+body .swal2-toast.bad-toast,
+body .swal2-popup.bad-confirm {
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+}
+
+/* 40.5 Màn hình nhỏ / máy yếu: tắt sạch blur, lớp phủ dùng nền đặc để vẫn
+   đọc rõ. Không đụng animation, không đụng vòng đời toast. */
+@media (max-width: 991.98px) {
+    .glass-panel, .card.glass-panel, .summary-card, .table-glass-wrap,
+    .cart-bulk-bar, .navbar-bad, .admin-topbar, .form-actions,
+    .nav-seg-opt::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    .modal-content,
+    .navbar-bad .dropdown-menu {
+        background-image: none;
+        background-color: var(--bad-surface);
+    }
+    body .swal2-toast.bad-toast,
+    body .swal2-popup.bad-confirm { background: var(--bad-surface); }
+}
+
+/* 40.6 Hệ điều hành yêu cầu giảm trong suốt → nền đặc, tương phản giữ nguyên. */
+@media (prefers-reduced-transparency: reduce) {
+    .glass-panel, .card.glass-panel, .summary-card, .table-glass-wrap,
+    .cart-bulk-bar, .modal-content, .navbar-bad .dropdown-menu,
+    body .swal2-toast.bad-toast, body .swal2-popup.bad-confirm {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-image: none;
+        background-color: var(--bad-surface);
+    }
+}
+
+/* =========================================================================
+   41. Chữ gợi ý LUÔN HIỆN (bỏ kiểu thu gọn chỉ mở khi hover).
+   Trước đây .checkout-hint bị giấu (max-height:0, opacity:0), chỉ mở khi rê
+   chuột hoặc focus vào khối cha → trên điện thoại gần như không đọc được.
+   Nay hiện mặc định như bản gốc; margin cố định nên không dịch bố cục.
+   ========================================================================= */
+.checkout-hint,
+.pick-card:hover .checkout-hint,
+.pick-card:focus-within .checkout-hint,
+.summary-card:hover .checkout-hint,
+.summary-card:focus-within .checkout-hint {
+    max-height: none;
+    opacity: 1;
+    overflow: visible;
+    margin-top: .2rem;
+    transition: none;
+}
+
+/* =========================================================================
+   41. Ô nhập gốc của trình duyệt: danh sách xổ xuống (popup <option>) do HỆ
+   ĐIỀU HÀNH vẽ, không phải CSS trang. colour-scheme đặt trên CHÍNH ô nhập
+   (không chỉ <html>) mới khiến trình duyệt vẽ popup tông tối. Thiếu nó thì
+   mọi <select> trong khu quản trị mở ra nền trắng chữ đen, lệch hẳn theme.
+   Đồng thời tô nền/chữ cho <option> bằng token để Firefox/Chrome cũ cũng đúng.
+   ========================================================================= */
+.form-control,
+.form-select,
+.vglass .form-control,
+.vglass .form-select {
+    color-scheme: light dark;
+}
+/* KHÔNG dùng shorthand `background` ở đây: Bootstrap vẽ mũi tên select bằng
+   background-image, ghi đè shorthand sẽ xoá mất mũi tên. */
+.form-select option,
+.form-select optgroup,
+.vglass .form-select option,
+.vglass .form-select optgroup {
+    background-color: var(--bad-surface);
+    color: var(--bs-body-color);
+}
+.form-select option:checked,
+.vglass .form-select option:checked {
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bad-primary-text);
+}
+
+/* =========================================================================
+   42. Dropdown kính thật (appearance: base-select).
+   Trước đây popup <option> do HỆ ĐIỀU HÀNH vẽ nên CSS không chạm được:
+   chỉ đổi được màu, không bo góc/nền kính. base-select biến picker thành
+   popover top-layer thật → bo góc + kính + hover như .vg-quick.
+   Chrome/Edge 135+, Safari 27+. Firefox chưa có → tự rơi về select cổ điển
+   (mục 41 vẫn tô màu cho bản dự phòng đó). Không cần sửa HTML/JS.
+   ========================================================================= */
+@supports (appearance: base-select) {
+
+    /* 1. Opt-in BẮT BUỘC trên cả select và picker, thiếu một trong hai là không chạy. */
+    .form-select,
+    .form-select::picker(select) {
+        appearance: base-select;
+    }
+
+    /* 2. Ô đóng PHẢI là flex HÀNG NGANG. Bootstrap đặt display:block cho
+          .form-select; với base-select thì chữ và ::picker-icon xếp DỌC thành
+          2 dòng → ô cao gấp đôi, vỡ hàng lọc. Đây là dòng sửa lỗi đó.
+          Bỏ mũi tên vẽ bằng background-image, dùng ::picker-icon thật. */
+    .form-select {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        min-width: 0;
+        background-image: none;
+        padding-right: .85rem;
+    }
+    .form-select-sm {
+        padding-right: .65rem;
+    }
+    /* Khi trình duyệt expose <selectedcontent>: cho chữ co lại + cắt "…"
+          thay vì đẩy mũi tên ra khỏi ô. */
+    .form-select selectedcontent {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .form-select::picker-icon {
+        flex: 0 0 auto;
+        margin-left: auto;
+        color: var(--bad-primary-text);
+        transition: rotate .2s var(--bad-ease-out);
+    }
+    .form-select:open::picker-icon {
+        rotate: 180deg;
+    }
+
+    /* 3. Picker: cùng họ kính với .vg-quick / .glass-panel.
+          background-color đặc làm lớp đáy để chữ luôn đọc được khi nổi trên nội dung. */
+    .form-select::picker(select) {
+        padding: .35rem;
+        border: 1px solid;
+        border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+        border-radius: 14px;
+        background-color: var(--bad-surface);
+        background-image: var(--lg-sheen), var(--lg-surface);
+        box-shadow: var(--lg-specular), var(--lg-depth);
+        opacity: 0;
+        transition: opacity .18s var(--bad-ease-out),
+                    display .18s allow-discrete,
+                    overlay .18s allow-discrete;
+    }
+    .form-select:open::picker(select) {
+        opacity: 1;
+    }
+      @starting-style {
+        .form-select:open::picker(select) { opacity: 0; }
+    }
+
+    /* 4. Từng dòng: bo góc, hover nhuộm xanh, dòng đang chọn đậm + dấu tích bên phải. */
+    .form-select option {
+        padding: .5rem .7rem;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--bs-body-color);
+        font-weight: 500;
+        transition: background-color .14s var(--bad-ease-out), color .14s var(--bad-ease-out);
+    }
+    .form-select option:hover,
+    .form-select option:focus {
+        background: rgba(var(--bs-primary-rgb), .14);
+        color: var(--bad-primary-text);
+    }
+    .form-select option:checked {
+        background: var(--bs-primary-bg-subtle);
+        color: var(--bad-primary-text);
+        font-weight: 700;
+    }
+    .form-select option::checkmark {
+        order: 1;
+        margin-left: auto;
+        color: var(--bad-primary-text);
+    }
+}   

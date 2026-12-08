@@ -12,6 +12,10 @@
 
     <!-- CSS riêng khu quản trị (đặt SAU theme.css để ghi đè khi cần) -->
     <link rel="stylesheet" th:href="@{/css/admin.css}">
+         <link rel="stylesheet" th:href="@{/css/theme-toggle.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-glass.css}">
+    <!-- Không defer: áp chế độ đã lưu TRƯỚC khi vẽ body → không nháy sáng -->
+    <script th:src="@{/js/theme-toggle.js}"></script>
 </head>
 <body class="bg-body-tertiary">
 
@@ -27,7 +31,7 @@
                  aria-labelledby="adminSidebarLabel">
                 <div class="offcanvas-header">
                     <h5 class="offcanvas-title" id="adminSidebarLabel">Menu quản trị</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
+              <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
                             data-bs-target="#adminSidebar" aria-label="Đóng menu"></button>
                 </div>
                 <div class="offcanvas-body p-0">
@@ -38,7 +42,7 @@
 
         <!-- Nội dung chính -->
         <main id="noi-dung-chinh" tabindex="-1" class="col-lg-10 d-flex flex-column p-0">
-            <header class="admin-topbar d-print-none">
+       <header class="admin-topbar vglass d-print-none">
                 <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas"
                         data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Mở menu quản trị">
                     <i class="bi bi-list" aria-hidden="true"></i>
@@ -54,6 +58,20 @@
                 </span>
 
                 <div class="ms-auto d-flex align-items-center gap-2">
+                                        <div class="theme-switch">
+                        <button class="theme-switch-pill" type="button" aria-label="Đổi giao diện sáng / tối">
+                            <i class="bi theme-switch-ico bi-sun-fill" aria-hidden="true"></i>
+                            <span class="d-none d-md-inline">Giao diện</span>
+                        </button>
+                        <div class="theme-switch-opts" role="group" aria-label="Chọn giao diện">
+                            <button class="theme-switch-opt" type="button" data-theme-choice="light" aria-pressed="false">
+                                <i class="bi bi-sun-fill" aria-hidden="true"></i> Sáng
+                            </button>
+                            <button class="theme-switch-opt" type="button" data-theme-choice="dark" aria-pressed="false">
+                                <i class="bi bi-moon-stars-fill" aria-hidden="true"></i> Tối
+                            </button>
+                        </div>
+                    </div>
                     <a class="btn btn-sm btn-outline-primary d-none d-md-inline-flex" th:href="@{/}">
                         <i class="bi bi-shop" aria-hidden="true"></i> Xem cửa hàng
                     </a>
@@ -73,7 +91,7 @@
                 </div>
             </header>
 
-            <div class="admin-content p-3 p-lg-4 flex-grow-1">
+           <div class="admin-content vglass p-3 p-lg-4 flex-grow-1">
                 <div th:replace="~{fragments/flash :: flash}"></div>
                 <th:block layout:fragment="content"></th:block>
             </div>
@@ -92,6 +110,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script th:src="@{/js/main.js}" defer></script>
 <script th:src="@{/js/app.js}" defer></script>
+<script th:src="@{/js/variant-tools.js}" defer></script>
 <th:block layout:fragment="scripts"></th:block>
 </body>
 </html>

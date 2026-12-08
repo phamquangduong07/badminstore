@@ -1,6 +1,7 @@
 package com.example.demo.catalog.service.impl;
 
 import com.example.demo.catalog.dto.BulkPriceForm;
+import com.example.demo.catalog.dto.VariantBulkForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
 import com.example.demo.catalog.dto.VariantForm;
@@ -21,13 +22,13 @@ import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.catalog.repository.ProductImageRepository;
 import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
-import com.example.demo.catalog.repository.WeightClassRepository;
 import com.example.demo.common.util.ColorNames;
-import java.util.ArrayList;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,10 +56,14 @@ import com.example.demo.catalog.service.FileStorageService;
 @RequiredArgsConstructor
 public class AdminProductServiceImpl implements AdminProductService {
 
+    private static final Set<String> WEIGHT_CLASSES = Set.of("2U", "3U", "4U", "5U");
     private static final Set<String> GRIP_SIZES = Set.of("G3", "G4", "G5", "G6");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
     private static final BigDecimal MAX_DISCOUNT_PERCENT = BigDecimal.valueOf(90);
+    private static final int MAX_BULK_VARIANTS = 40;
+    private static final BigDecimal MAX_VARIANT_PRICE = new BigDecimal("100000000");
+    private static final int MAX_VARIANT_STOCK = 100_000;
 
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
@@ -67,7 +72,6 @@ public class AdminProductServiceImpl implements AdminProductService {
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
     private final FileStorageService fileStorageService;
-    private final WeightClassRepository weightClassRepository;
 
     // ==================== SẢN PHẨM ====================
 
@@ -109,17 +113,6 @@ public class AdminProductServiceImpl implements AdminProductService {
     @Transactional(readOnly = true)
     public List<Category> categories() {
         return categoryRepository.findByDeletedFalseOrderByNameAsc();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<WeightClass> weightClassOptions(String currentCode) {
-        List<WeightClass> options = new ArrayList<>(weightClassRepository.findByDeletedFalseOrderBySortOrderAscCodeAsc());
-        String code = currentCode == null ? "" : currentCode.trim().toUpperCase(Locale.ROOT);
-        if (!code.isEmpty() && options.stream().noneMatch(w -> w.getCode().equals(code))) {
-            weightClassRepository.findByCode(code).ifPresent(options::add);   // mã đã xoá mềm nhưng biến thể vẫn dùng
-        }
-        return options;
     }
 
     /** Sản phẩm cho khu quản trị: fetch join sẵn hãng + loại (open-in-view = false). */
@@ -249,8 +242,93 @@ public class AdminProductServiceImpl implements AdminProductService {
         deleteVariantImageIfUnused(imageUrl, variantId);
     }
 
-    // ==================== CẬP NHẬT GIÁ HÀNG LOẠT ====================
+    /**
+     * Thêm NHIỀU biến thể trong một lần: kiểm tra TẤT CẢ các dòng trước khi lưu (all-or-nothing),
+     * lỗi dòng nào báo đúng số dòng đó. Trùng SKU / trùng tổ hợp bị chặn cả trong lô lẫn dưới CSDL.
+     */
+    @Override
+    @Transactional
+    public List<ProductVariant> createVariantsBulk(Integer productId, VariantBulkForm form) {
+        List<VariantForm> rows = (form == null || form.getRows() == null) ? List.of() : form.getRows();
+        if (rows.isEmpty()) {
+            throw new BusinessException("Chưa có dòng biến thể nào để thêm.");
+        }
+        if (rows.size() > MAX_BULK_VARIANTS) {
+            throw new BusinessException("Tối đa " + MAX_BULK_VARIANTS
+                    + " biến thể mỗi lần thêm. Bạn chia nhỏ danh sách giúp nhé.");
+        }
+        Product product = requireProduct(productId);
 
+        Set<String> seenSkus = new HashSet<>();
+        Set<String> seenCombinations = new HashSet<>();
+        List<ProductVariant> prepared = new ArrayList<>();
+
+        for (int i = 0; i < rows.size(); i++) {
+            VariantForm row = rows.get(i);
+            String label = "Dòng " + (i + 1) + ": ";
+            try {
+                if (row == null) {
+                    throw new BusinessException("dòng đang trống, hãy điền đủ thông tin hoặc xoá dòng này.");
+                }
+                ProductVariant variant = new ProductVariant();
+                variant.setSku(normalizeCode(row.getSku()));
+                applyVariantForm(variant, row);
+                variant.setProduct(product);
+
+                String combination = (variant.getColor() + "|" + variant.getWeightClass()
+                        + "|" + variant.getGripSize()).toLowerCase(Locale.ROOT);
+                if (!seenSkus.add(variant.getSku())) {
+                    throw new BusinessException("SKU \"" + variant.getSku() + "\" bị lặp lại trong danh sách.");
+                }
+                if (!seenCombinations.add(combination)) {
+                    throw new BusinessException("tổ hợp màu/trọng lượng/cỡ cán bị lặp lại trong danh sách.");
+                }
+                requireFreeSku(variant);
+                requireFreeCombination(variant, false);
+                String imageUrl = row.getImageUrl() == null ? "" : row.getImageUrl().trim();
+                if (imageUrl.length() > 500) {
+                    throw new BusinessException("Đường dẫn ảnh tối đa 500 ký tự.");
+                }
+                applyVariantImage(variant, row, null);
+                prepared.add(variant);
+            } catch (BusinessException ex) {
+                throw new BusinessException(label + ex.getMessage());
+            }
+        }
+        return productVariantRepository.saveAll(prepared);
+    }
+
+    /**
+     * Xoá TẤT CẢ biến thể của sản phẩm trong một lần. Biến thể đã có trong đơn hàng
+     * được GIỮ LẠI (luật cũ của deleteVariant) – admin chuyển "Ngừng bán" nếu muốn ẩn.
+     */
+    @Override
+    @Transactional
+    public int deleteVariantsBulk(Integer productId) {
+        requireProduct(productId);
+        List<ProductVariant> variants =
+                productVariantRepository.findByProductIdOrderByColorAscWeightClassAscGripSizeAsc(productId);
+        if (variants.isEmpty()) {
+            throw new BusinessException("Sản phẩm này chưa có biến thể nào để xoá.");
+        }
+        int deleted = 0;
+        for (ProductVariant variant : variants) {
+            if (orderItemRepository.existsByProductVariantId(variant.getId())) {
+                continue;
+            }
+            String imageUrl = variant.getImageUrl();
+            productVariantRepository.delete(variant);
+            deleteVariantImageIfUnused(imageUrl, variant.getId());
+            deleted++;
+        }
+        if (deleted == 0) {
+            throw new BusinessException("Không xoá được biến thể nào: tất cả đã có trong đơn hàng. "
+                    + "Hãy chuyển sang \"Ngừng bán\" để ẩn khỏi trang khách.");
+        }
+        return deleted;
+    }
+
+    // ==================== CẬP NHẬT GIÁ HÀNG LOẠT ====================
     /**
      * Cập nhật giá cho NHIỀU biến thể được tích chọn (mục 13 – mức Khá, thay cho bảng promotion):
      * – DISCOUNT: lấy Giá gốc (hoặc giá đang bán) làm giá gốc, đặt giá bán = giá gốc giảm %;
@@ -452,26 +530,31 @@ public class AdminProductServiceImpl implements AdminProductService {
         if (color == null || color.isEmpty()) {
             throw new BusinessException("Vui lòng nhập màu sắc của biến thể.");
         }
-        // Danh mục cân nặng nằm ở bảng weight_classes (quản lý tại /admin/can-nang).
-        // Biến thể đang sửa được giữ nguyên mã cũ kể cả khi mã đó vừa bị xoá mềm khỏi danh mục.
-        boolean keepsCurrentCode = weightClass.equals(variant.getWeightClass());
-        if (weightClass.isEmpty() || (!keepsCurrentCode && !weightClassRepository.existsByCodeAndDeletedFalse(weightClass))) {
-            throw new BusinessException("Trọng lượng \"" + weightClass + "\" không có trong danh mục cân nặng đang dùng. "
-                    + "Bạn hãy chọn trong danh sách hoặc thêm mức mới ở trang Cân nặng.");
+        if (!color.matches("[\\p{L}\\p{N} .\\-/]+")) {
+            throw new BusinessException("Màu sắc chỉ gồm chữ, số, khoảng trắng và . - / – bỏ ký tự lạ như ? ! @ nhé.");
+        }
+        if (!WEIGHT_CLASSES.contains(weightClass)) {
+            throw new BusinessException("Trọng lượng chỉ nhận 2U, 3U, 4U hoặc 5U.");
         }
         if (!GRIP_SIZES.contains(gripSize)) {
             throw new BusinessException("Cỡ cán chỉ nhận G3, G4, G5 hoặc G6.");
         }
 
         BigDecimal price = form.getPrice();
-        if (price == null || price.signum() < 0) {
-            throw new BusinessException("Giá bán không được âm.");
+        if (price == null || price.signum() <= 0) {
+            throw new BusinessException("Giá bán phải lớn hơn 0 ₫.");
         }
         price = price.setScale(0, RoundingMode.HALF_UP);
+        if (price.compareTo(MAX_VARIANT_PRICE) > 0) {
+            throw new BusinessException("Giá bán tối đa 100.000.000 ₫ – bạn nhập lại giúp nhé.");
+        }
 
         BigDecimal originalPrice = form.getOriginalPrice();
         if (originalPrice != null) {
             originalPrice = originalPrice.setScale(0, RoundingMode.HALF_UP);
+            if (originalPrice.compareTo(MAX_VARIANT_PRICE) > 0) {
+                throw new BusinessException("Giá gốc tối đa 100.000.000 ₫ – bạn nhập lại giúp nhé.");
+            }
             if (originalPrice.signum() == 0) {
                 originalPrice = null;
             } else if (originalPrice.compareTo(price) < 0) {
@@ -480,6 +563,9 @@ public class AdminProductServiceImpl implements AdminProductService {
         }
         if (form.getStockQuantity() < 0) {
             throw new BusinessException("Tồn kho không được âm.");
+        }
+        if (form.getStockQuantity() > MAX_VARIANT_STOCK) {
+            throw new BusinessException("Tồn kho tối đa " + MAX_VARIANT_STOCK + " chiếc mỗi biến thể.");
         }
 
         variant.setColor(color);

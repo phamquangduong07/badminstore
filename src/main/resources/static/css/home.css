@@ -1,4 +1,7 @@
-/* =========================================================================
+                        <tr th:each="line : ${cart.lines}" th:classappend="${!line.available} ? 'table-warning'"
+                            th:attr="data-cart-row='',data-price=${line.price},data-total=${line.lineTotal},
+                                     data-available=${line.available} ? '1' : '0',
+                                     data-search=${#strings.toLowerCase(line.productName + ' ' + line.sku)}">/* =========================================================================
    Trang chủ BadStore – CSS riêng, nạp SAU theme.css trong shop/home.html.
    Mọi rule đều scope trong .home-page nên không ảnh hưởng trang khác.
    Màu / bo góc / bóng lấy từ token --bad-* và --bs-* của theme.css (UI_GUIDE):
@@ -103,18 +106,21 @@
     height: 100%;
     padding: 1rem;
     border-radius: var(--bs-border-radius-lg);
-    background: var(--bad-surface);
-    box-shadow: var(--bad-card-shadow);
+       background-color: var(--bad-surface);
+    background-image: var(--lg-sheen);
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+    box-shadow: var(--lg-specular), var(--bad-card-shadow);
     color: inherit;
     text-decoration: none;
     transition: transform var(--bad-transition), box-shadow var(--bad-transition),
                 color var(--bad-transition);
 }
 
+/* Nâng + quầng sáng: để theme.css (mục 28.1) lo chung cho MỌI thẻ.
+   Ở đây chỉ đổi màu chữ, tránh 2 nơi cùng chỉnh transform/bóng rồi đè nhau. */
 .home-page .brand-tile:hover,
 .home-page .brand-tile:focus-visible {
-    transform: translateY(-3px);
-    box-shadow: var(--bad-card-shadow-hover);
     color: var(--bad-primary-text);
 }
 
@@ -154,6 +160,8 @@
     padding: 1.25rem 1.5rem;
     border-radius: var(--bs-border-radius-lg);
     background: var(--bs-primary-bg-subtle);
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
 }
 
 .home-page .home-cta-title {
@@ -175,4 +183,11 @@
     .home-page .home-cta-actions .btn {
         flex: 1 1 auto;
     }
+}
+
+/* Dải lợi ích: tách khỏi banner một khoảng thở, viền nhẹ để nổi khối riêng */
+.home-page .benefit-strip { margin-top: 1.25rem; }
+.home-page .benefit-strip > li {
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
 }
