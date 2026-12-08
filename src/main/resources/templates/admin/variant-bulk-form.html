@@ -49,10 +49,24 @@
                 <div class="form-text">Tổ hợp đã tồn tại của sản phẩm sẽ tự bị bỏ qua.</div>
             </div>
             <div class="col-lg-4">
-                <span class="form-label d-block">Trọng lượng</span>
-                <div class="d-flex flex-wrap gap-2 mb-4" id="genWeights">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="form-label mb-0">Trọng lượng</span>
+                    <button class="vg-hint-toggle" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#vgWeightHintBulk" aria-expanded="false" aria-controls="vgWeightHintBulk">
+                        <i class="bi bi-question-circle" aria-hidden="true"></i> U = ? g
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-2" id="genWeights">
                     <button type="button" class="vg-pill" th:each="w : ${weightClasses}"
                             th:data-value="${w}" th:text="${w}" aria-pressed="false">4U</button>
+                </div>
+                <div id="vgWeightHintBulk" class="collapse vg-hint-body mb-3">
+                    <div class="vg-weight-title">Khối lượng vợt (chưa căng dây, chưa quấn cán)</div>
+                    <div class="vg-weight-row"><span class="vg-weight-u">2U</span><span>90–94 g</span></div>
+                    <div class="vg-weight-row"><span class="vg-weight-u">3U</span><span>85–89 g</span></div>
+                    <div class="vg-weight-row"><span class="vg-weight-u">4U</span><span>80–84 g</span></div>
+                    <div class="vg-weight-row"><span class="vg-weight-u">5U</span><span>75–79 g</span></div>
+                    <div class="vg-weight-foot">Số U càng lớn thì vợt càng nhẹ.</div>
                 </div>
                 <span class="form-label d-block">Cỡ cán</span>
                 <div class="d-flex flex-wrap gap-2" id="genGrips">
@@ -228,7 +242,7 @@
             var PRODUCT_CODE = /*[[${product.productCode}]]*/ 'MA-SP';
             var EXISTING = [
                 /*[# th:each="v : ${variants}"]*/
-                { color: /*[[${v.color}]]*/ '', weight: /*[[${v.weightClass}]]*/ '', grip: /*[[${v.gripSize}]]*/ '' },
+                         { sku: /*[[${v.sku}]]*/ '', color: /*[[${v.color}]]*/ '', weight: /*[[${v.weightClass}]]*/ '', grip: /*[[${v.gripSize}]]*/ '' },
                 /*[/]*/
             ];
 
@@ -256,7 +270,23 @@
                     return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;
                 }).join(' ');
             }
-            function slug(s) { return fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase(); }
+                 function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+            /* SKU = mã sản phẩm + số thứ tự (YX-DEMO1-01), đúng convention của form đơn.
+               Tên màu không đưa vào SKU vì tên màu dài vô hạn → SKU phình vô hạn. */
+            function nextSku(takenSku) {
+                var re = new RegExp('^' + escapeRe(PRODUCT_CODE) + '-(\\d+)$');
+                var max = 0;
+                EXISTING.forEach(function (v) {
+                    var m = String(v.sku || '').toUpperCase().match(re);
+                    if (m) { max = Math.max(max, parseInt(m[1], 10)); }
+                });
+                var n = max, candidate;
+                do {
+                    n++;
+                    candidate = PRODUCT_CODE + '-' + String(n).padStart(2, '0');
+                } while (takenSku[candidate]);
+                return candidate;
+            }
             function comboKey(c, w, g) { return fold(c) + '|' + w + '|' + g; }
             function rows() { return Array.prototype.slice.call(tbody.querySelectorAll('tr.variant-line')); }
             function field(tr, name) { return tr.querySelector('[data-field="' + name + '"]'); }
@@ -396,6 +426,8 @@
                     taken[comboKey(field(tr, 'color').value, field(tr, 'weightClass').value, field(tr, 'gripSize').value)] = true;
                 });
 
+                      var takenSku = {};
+                EXISTING.forEach(function (v) { takenSku[String(v.sku || '').toUpperCase()] = true; });
                 var added = 0, skipped = 0, capped = 0;
                 colors.forEach(function (color) {
                     weights.forEach(function (w) {
@@ -404,7 +436,8 @@
                             if (taken[key]) { skipped++; return; }
                             if (rows().length >= CAP) { capped++; return; }
                             taken[key] = true;
-                            var sku = (PRODUCT_CODE + '-' + slug(color) + '-' + w + '-' + g).slice(0, 50);
+                                                     var sku = nextSku(takenSku);
+                            takenSku[sku] = true;
                             addRow({ sku: sku, color: color, weight: w, grip: g, price: price, stock: stock });
                             added++;
                         });

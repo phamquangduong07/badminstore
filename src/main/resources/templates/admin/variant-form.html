@@ -9,6 +9,7 @@
 <body>
 
 <th:block layout:fragment="content">
+<div class="vglass">
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -64,14 +65,26 @@
                                  th:errors="*{color}">Màu không hợp lệ</div>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label" for="weightClass">Trọng lượng <span class="text-danger">*</span></label>
+                                                    <label class="form-label" for="weightClass">Trọng lượng <span class="text-danger">*</span></label>
+                            <button class="vg-hint-toggle" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#vgWeightHintSingle" aria-expanded="false" aria-controls="vgWeightHintSingle">
+                                <i class="bi bi-question-circle" aria-hidden="true"></i> U = ? g
+                            </button>
                             <select class="form-select" id="weightClass" th:field="*{weightClass}"
                                     th:classappend="${#fields.hasErrors('weightClass')} ? 'is-invalid'" th:aria-invalid="${#fields.hasErrors('weightClass')}" required>
                                 <option value="">-- Chọn --</option>
                                 <option th:each="weight : ${weightClasses}" th:value="${weight}" th:text="${weight}">4U</option>
                             </select>
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('weightClass')}"
+                                               <div class="invalid-feedback" th:if="${#fields.hasErrors('weightClass')}"
                                  th:errors="*{weightClass}">Trọng lượng không hợp lệ</div>
+                            <div id="vgWeightHintSingle" class="collapse vg-hint-body">
+                                <div class="vg-weight-title">Khối lượng vợt (chưa căng dây, chưa quấn cán)</div>
+                                <div class="vg-weight-row"><span class="vg-weight-u">2U</span><span>90–94 g</span></div>
+                                <div class="vg-weight-row"><span class="vg-weight-u">3U</span><span>85–89 g</span></div>
+                                <div class="vg-weight-row"><span class="vg-weight-u">4U</span><span>80–84 g</span></div>
+                                <div class="vg-weight-row"><span class="vg-weight-u">5U</span><span>75–79 g</span></div>
+                                <div class="vg-weight-foot">Số U càng lớn thì vợt càng nhẹ.</div>
+                            </div>
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="gripSize">Cỡ cán <span class="text-danger">*</span></label>
@@ -191,6 +204,7 @@
         </div>
     </form>
 
+</div>
 </th:block>
 
 </body>

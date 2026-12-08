@@ -746,3 +746,36 @@ html .vglass tr[data-variant-row].variant-selected > td { background: var(--vg-c
 html .vglass tr[data-variant-row].variant-selected > td:first-child {
     box-shadow: inset 3px 0 0 var(--vg-green-text);
 }
+/* ==== Ghi chú "U = ? g": nút toggle kính + khối collapse, cùng họ ship-hint-toggle ==== */
+.vg-hint-toggle {
+    display: inline-flex; align-items: center; gap: .4rem;
+    margin-left: .5rem; padding: .2rem .7rem;
+    border-radius: 999px; border: 1px solid var(--vg-border);
+    background: var(--vg-chip); color: var(--vg-green-text);
+    font-size: .72rem; font-weight: 700; cursor: pointer;
+    box-shadow: var(--vg-btn-specular); vertical-align: middle;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.vg-hint-toggle:hover { border-color: var(--vg-green); background: rgba(15,138,95,.18); }
+html[data-bs-theme="dark"] .vg-hint-toggle:hover { background: rgba(126,208,165,.2); }
+.vg-hint-toggle[aria-expanded="true"] {
+    background: linear-gradient(140deg, var(--vg-green-d), var(--vg-green-dd));
+    color: #fff; border-color: transparent;
+}
+.vg-hint-toggle:focus-visible { outline: 3px solid rgba(15,138,95,.55); outline-offset: 2px; }
+.vg-hint-body {
+    margin-top: .6rem; padding: .7rem .8rem;
+    border-radius: 12px; border: 1px solid var(--vg-border);
+    background: var(--vg-field);
+}
+.vg-weight-title { font-size: .74rem; font-weight: 700; color: var(--vg-muted); margin-bottom: .5rem; }
+.vg-weight-row { display: flex; justify-content: space-between; padding: .3rem .45rem; border-radius: 8px; font-size: .84rem; color: var(--vg-text); }
+.vg-weight-row:nth-of-type(even) { background: var(--vg-chip); }
+.vg-weight-u { font-weight: 800; color: var(--vg-green-text); }
+.vg-weight-foot { margin-top: .5rem; font-size: .72rem; color: var(--vg-muted); }
+/* SKU dài (dữ liệu cũ): 1 dòng + ellipsis, hover xem đủ qua title */
+.vglass .vg-sku { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+    .vg-hint-body.collapsing { transition: none; }
+    .vg-hint-toggle { transition: none; }
+}
