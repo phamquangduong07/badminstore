@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 public record PosProductView(Integer variantId,
                              String sku,
                              String productName,
+                             String productCode,
                              String variantLabel,
                              BigDecimal price,
                              int stock,
@@ -18,7 +19,8 @@ public record PosProductView(Integer variantId,
 
     public static PosProductView of(ProductVariant variant) {
         String label = variant.getColor() + " / " + variant.getWeightClass() + " / " + variant.getGripSize();
-        return new PosProductView(variant.getId(), variant.getSku(), variant.getProduct().getName(), label,
+        return new PosProductView(variant.getId(), variant.getSku(), variant.getProduct().getName(),
+                variant.getProduct().getProductCode(), label,
                 variant.getPrice(), variant.getStockQuantity(), variant.getImageUrl(), variant.getStockQuantity() > 0);
     }
 
@@ -33,6 +35,10 @@ public record PosProductView(Integer variantId,
 
     public String getProductName() {
         return productName;
+    }
+
+    public String getProductCode() {
+        return productCode;
     }
 
     public String getVariantLabel() {

@@ -54,9 +54,44 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     /** Tra khách quen theo số điện thoại (màn bán hàng tại quầy + gắn đơn với tài khoản khách). */
     Optional<User> findFirstByPhoneOrderByIdAsc(String phone);
 
+    /**
+     * Gợi ý khách quen khi quầy gõ vài số đầu: khớp CHỨA, không cần đúng cả số.
+     * Chỉ tài khoản CUSTOMER đang ACTIVE – không mời tài khoản bị khoá hay ADMIN/STAFF
+     * vào hoá đơn bán lẻ.
+     */
+    @Query("""
+            select u from User u
+            where u.status = com.example.demo.user.enums.UserStatus.ACTIVE
+              and u.role = com.example.demo.user.enums.UserRole.CUSTOMER
+              and u.phone is not null
+              and u.phone like concat('%', :fragment, '%')
+            order by u.phone asc, u.id asc
+            """)
+    List<User> suggestCustomersByPhone(@Param("fragment") String fragment, Pageable pageable);
+
     /** Số tài khoản theo vai trò (dashboard admin). */
     long countByRole(UserRole role);
 
     /** Đếm ADMIN đang hoạt động – dùng để chặn thao tác làm mất quản trị viên cuối cùng. */
     long countByRoleAndStatus(UserRole role, UserStatus status);
+
+    /**
+     * Bảng chọn khách ở POS: AND ba ô lọc, mỗi ô khớp CHỨA, ô null thì bỏ qua.
+     * Chỉ CUSTOMER đang ACTIVE – không mời ADMIN/STAFF hay tài khoản bị khoá
+     * vào hoá đơn bán lẻ. Không bắt buộc có SĐT: khách quên số vẫn tìm được
+     * bằng tên/email (đó là lý do bảng này tồn tại bên cạnh gợi ý theo số).
+     */
+    @Query("""
+            select u from User u
+            where u.status = com.example.demo.user.enums.UserStatus.ACTIVE
+              and u.role = com.example.demo.user.enums.UserRole.CUSTOMER
+              and (:name is null or lower(u.fullName) like lower(concat('%', :name, '%')))
+              and (:email is null or lower(u.email) like lower(concat('%', :email, '%')))
+              and (:phone is null or u.phone like concat('%', :phone, '%'))
+            order by u.fullName asc, u.id asc
+            """)
+    Page<User> searchCustomersForPicker(@Param("name") String name,
+                                        @Param("email") String email,
+                                        @Param("phone") String phone,
+                                        Pageable pageable);
 }

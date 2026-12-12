@@ -57,23 +57,23 @@
             <div class="card-body pb-2">
              <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
-                    <label class="visually-hidden" for="posSearch">Tìm sản phẩm theo SKU hoặc tên</label>
+                                       <label class="visually-hidden" for="posSearch">Tìm theo mã sản phẩm, SKU hoặc tên</label>
                     <input class="form-control" type="search" id="posSearch" autocomplete="off"
-                          placeholder="Quét SKU hoặc gõ tên vợt…"
+                          placeholder="Gõ mã sản phẩm (vd YX-AX100ZZ) hoặc tên vợt…"
                            aria-describedby="posSearchHelp">
                     <button class="btn btn-primary" type="button" id="posSearchButton">
                         <i class="bi bi-search" aria-hidden="true"></i> Tìm
                     </button>
                     <button class="vg-eye" type="button"
-                            data-hint="Máy quét mã vạch: quét SKU rồi Enter là sản phẩm vào hoá đơn ngay. Chỉ hiện sản phẩm/biến thể đang bán, kèm tồn kho thực tế. Nhấn F2 để quay lại ô tìm khi đang thao tác ở cột hoá đơn."
+                                                       data-hint="Gõ MÃ SẢN PHẨM (vd YX-AX100ZZ) để hiện mọi màu/trọng lượng/cỡ cán của mẫu đó rồi bấm chọn phiên bản khách mua. Vẫn quét SKU trực tiếp được: khớp đúng 1 kết quả là vào hoá đơn ngay. Chỉ hiện hàng đang bán, kèm tồn kho thật. Nhấn F2 để quay lại ô tìm."
                             aria-label="Hướng dẫn ô tìm và máy quét mã">
                         <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
-                <span class="visually-hidden" id="posSearchHelp">
-                    Máy quét mã vạch: quét SKU rồi Enter là sản phẩm vào hoá đơn ngay.
-                    Chỉ hiện sản phẩm/biến thể đang bán, kèm tồn kho thực tế.
-                    Nhấn F2 để quay lại ô tìm khi đang thao tác ở cột hoá đơn.
+                               <span class="visually-hidden" id="posSearchHelp">
+                    Gõ mã sản phẩm để hiện các phiên bản của mẫu đó rồi chọn phiên bản khách mua.
+                    Vẫn quét SKU trực tiếp được. Chỉ hiện hàng đang bán, kèm tồn kho thật.
+                    Nhấn F2 để quay lại ô tìm.
                 </span>
             </div>
             <div class="card-body pt-0">
@@ -105,14 +105,28 @@
 
         <!-- Khách hàng -->
         <div class="card-soft mb-3">
-            <div class="card-header fw-semibold"><i class="bi bi-person-badge" aria-hidden="true"></i> Khách hàng</div>
+                       <div class="card-header fw-semibold d-flex justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-person-badge" aria-hidden="true"></i> Khách hàng</span>
+                <button class="btn btn-sm btn-outline-primary" type="button"
+                        data-bs-toggle="modal" data-bs-target="#posCustomerModal"
+                        aria-label="Mở bảng chọn khách hàng">
+                    <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Chọn khách
+                </button>
+            </div>
             <div class="card-body">
-                <div class="input-group mb-2">
-                    <span class="input-group-text"><i class="bi bi-telephone" aria-hidden="true"></i></span>
-                    <label class="visually-hidden" for="posCustomerPhone">Số điện thoại khách hàng</label>
-                    <input class="form-control" id="posCustomerPhone" th:field="*{customerPhone}"
-                           inputmode="numeric" maxlength="15" placeholder="SĐT khách quen (bỏ trống = khách lẻ)">
-                    <button class="btn btn-outline-primary" type="button" id="posLookupCustomer">Tra khách</button>
+                              <div class="position-relative mb-2">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                        <label class="visually-hidden" for="posCustomerPhone">Số điện thoại khách hàng</label>
+                        <input class="form-control" id="posCustomerPhone" th:field="*{customerPhone}"
+                               inputmode="numeric" maxlength="15" autocomplete="off"
+                               role="combobox" aria-expanded="false" aria-autocomplete="list"
+                               aria-controls="posCustomerSuggest"
+                               placeholder="Gõ 3 số đầu là hiện khách quen (bỏ trống = khách lẻ)">
+                        <button class="btn btn-outline-primary" type="button" id="posLookupCustomer">Tra khách</button>
+                    </div>
+                    <div class="vg-suggest" id="posCustomerSuggest" role="listbox"
+                         aria-label="Khách quen có số điện thoại khớp" hidden></div>
                 </div>
                 <div class="alert alert-success py-2 small mb-2" id="posCustomerFound" hidden></div>
                 <input type="hidden" th:field="*{customerEmail}">
@@ -275,6 +289,51 @@
     </div>
 </div>
     </form>
+
+    <!-- Bảng chọn khách. Đặt NGOÀI #posForm và ngoài mọi thẻ kính:
+         trong form thì ô lọc bị gửi kèm hoá đơn; trong thẻ có transform thì modal kẹt vị trí.
+         Ô lọc không có name nên không thể lọt vào bất kỳ lần submit nào. -->
+    <div class="modal fade" id="posCustomerModal" tabindex="-1"
+         aria-labelledby="posCustomerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h6" id="posCustomerModalLabel">
+                        <i class="bi bi-person-lines-fill" aria-hidden="true"></i> Chọn khách hàng
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small" for="posPickName">Họ tên</label>
+                            <input class="form-control" id="posPickName" type="search"
+                                   autocomplete="off" data-customer-filter="name" placeholder="vd: Nguyễn">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" for="posPickEmail">Email</label>
+                            <input class="form-control" id="posPickEmail" type="search"
+                                   autocomplete="off" data-customer-filter="email" placeholder="vd: @gmail.com">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small" for="posPickPhone">Số điện thoại</label>
+                            <input class="form-control" id="posPickPhone" type="search"
+                                   inputmode="numeric" autocomplete="off" data-customer-filter="phone"
+                                   placeholder="vd: 098">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-2">
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-customer-clear>
+                            <i class="bi bi-x-lg" aria-hidden="true"></i> Xoá lọc
+                        </button>
+                        <span class="small fw-semibold ms-auto" data-customer-count aria-live="polite"></span>
+                    </div>
+                    <div class="vg-customer-list" data-customer-list role="listbox"
+                         aria-label="Danh sách khách hàng khớp bộ lọc"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 
 </th:block>
 

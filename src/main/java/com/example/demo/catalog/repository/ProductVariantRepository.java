@@ -80,8 +80,9 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             where v.status = com.example.demo.catalog.enums.VariantStatus.ACTIVE
                 and p.status = com.example.demo.catalog.enums.ProductStatus.ACTIVE
                 and p.deleted = false
-                and (lower(v.sku) like lower(concat('%', :keyword, '%'))
-                     or lower(p.name) like lower(concat('%', :keyword, '%')))
+                                and (lower(v.sku) like lower(concat('%', :keyword, '%'))
+                                     or lower(p.productCode) like lower(concat('%', :keyword, '%'))
+                                     or lower(p.name) like lower(concat('%', :keyword, '%')))
             order by p.name asc, v.price asc, v.id asc
             """)
     List<ProductVariant> searchActiveForSale(@Param("keyword") String keyword, Pageable pageable);

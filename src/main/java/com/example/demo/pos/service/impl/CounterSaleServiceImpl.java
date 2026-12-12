@@ -1,13 +1,8 @@
 package com.example.demo.pos.service.impl;
 
 import com.example.demo.common.config.ShopProperties;
-import com.example.demo.pos.dto.CounterSaleForm;
-import com.example.demo.pos.dto.CounterSaleResult;
-import com.example.demo.pos.dto.CustomerLookupView;
+import com.example.demo.pos.dto.*;
 import com.example.demo.order.dto.ManualOrderForm;
-import com.example.demo.pos.dto.PosPriceRequest;
-import com.example.demo.pos.dto.PosPriceResult;
-import com.example.demo.pos.dto.PosProductView;
 import com.example.demo.order.entity.Order;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.user.entity.User;
@@ -25,12 +20,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import com.example.demo.order.service.OrderService;
-import com.example.demo.voucher.service.VoucherService;
+import com.example.demo.voucher.service.VoucherService;
 import com.example.demo.pos.service.CounterSaleService;
 
 /**
@@ -66,6 +62,27 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         return variants.stream().map(PosProductView::of).toList();
     }
 
+    /**
+     * Bảng chọn khách: ba ô lọc AND với nhau, ô trống bỏ qua.
+     * SĐT được lọc còn chữ số và đổi đầu 84 → 0 giống luồng gợi ý,
+     * nên gõ "098 76" hay "+849876…" đều ra cùng một tập khách.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerPickerResult searchCustomersForPicker(String name, String email, String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+        if (digits.startsWith("84") && digits.length() > 9) {
+            digits = "0" + digits.substring(2);
+        }
+        Page<User> page = userRepository.searchCustomersForPicker(
+                trimToNull(name), trimToNull(email), digits.isEmpty() ? null : digits,
+                PageRequest.of(0, PICKER_LIMIT));
+        List<CustomerSuggestionView> rows = page.getContent().stream()
+                .map(user -> new CustomerSuggestionView(user.getFullName(), user.getEmail(), user.getPhone()))
+                .toList();
+        return new CustomerPickerResult(rows, page.getTotalElements());
+    }
+
     /** Tra khách quen theo SĐT để quầy xác nhận đúng người trước khi gắn hoá đơn. */
     @Override
     @Transactional(readOnly = true)
@@ -80,8 +97,26 @@ public class CounterSaleServiceImpl implements CounterSaleService {
     }
 
     /**
+     * Gợi ý khách quen theo đoạn SĐT: bỏ ký tự không phải số, đổi đầu 84 về 0,
+     * dưới 3 chữ số thì không tra (tránh quét cả bảng users mỗi lần gõ một phím).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<CustomerSuggestionView> suggestCustomers(String phoneFragment) {
+        String digits = phoneFragment == null ? "" : phoneFragment.replaceAll("\\D", "");
+        if (digits.startsWith("84") && digits.length() > 9) {
+            digits = "0" + digits.substring(2);
+        }
+        if (digits.length() < SUGGEST_MIN_DIGITS) {
+            return List.of();
+        }
+        return userRepository.suggestCustomersByPhone(digits, PageRequest.of(0, SUGGEST_LIMIT)).stream()
+                .map(user -> new CustomerSuggestionView(user.getFullName(), user.getEmail(), user.getPhone()))
+                .toList();
+    }
+
+    /**
      * Tính tiền TẠM THỜI cho hoá đơn quầy đang lập: tra giá từng SKU + áp voucher (nếu quầy nhập).
-     *
      * Không ghi gì vào CSDL. Dòng nào sai SKU / ngừng bán / vượt tồn kho thì trả về `error` riêng
      * để quầy thấy ngay trước khi bấm thu tiền. Khi lưu hoá đơn, OrderService vẫn tính lại lần nữa.
      */

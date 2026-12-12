@@ -3,6 +3,8 @@ package com.example.demo.pos.controller;
 import com.example.demo.pos.dto.CounterSaleForm;
 import com.example.demo.pos.dto.CounterSaleResult;
 import com.example.demo.pos.dto.CustomerLookupView;
+import com.example.demo.pos.dto.CustomerPickerResult;
+import com.example.demo.pos.dto.CustomerSuggestionView;
 import com.example.demo.pos.dto.PosPriceRequest;
 import com.example.demo.pos.dto.PosPriceResult;
 import com.example.demo.pos.dto.PosQrRequest;
@@ -69,11 +71,27 @@ public class AdminPosController {
         return counterSaleService.searchForPos(keyword);
     }
 
+    /** Bảng chọn khách: lọc theo tên / email / SĐT, chỉ đọc, JS gọi có debounce. */
+    @GetMapping("/khach-tim")
+    @ResponseBody
+    public CustomerPickerResult searchCustomers(@RequestParam(name = "name", required = false) String name,
+                                                @RequestParam(name = "email", required = false) String email,
+                                                @RequestParam(name = "phone", required = false) String phone) {
+        return counterSaleService.searchCustomersForPicker(name, email, phone);
+    }
+
     /** Tra khách quen theo SĐT để gắn hoá đơn vào tài khoản khách. */
     @GetMapping("/khach")
     @ResponseBody
     public CustomerLookupView lookupCustomer(@RequestParam(name = "phone", required = false) String phone) {
         return counterSaleService.lookupCustomer(phone);
+    }
+
+    /** Gợi ý khách quen theo đoạn SĐT vừa gõ (JS gọi có debounce, chỉ đọc). */
+    @GetMapping("/goi-y-khach")
+    @ResponseBody
+    public List<CustomerSuggestionView> suggestCustomers(@RequestParam(name = "phone", required = false) String phone) {
+        return counterSaleService.suggestCustomers(phone);
     }
 
     /** Tính tiền tạm thời (giá từ DB + voucher) để quầy đọc đúng số tiền phải thu. */

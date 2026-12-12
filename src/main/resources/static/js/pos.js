@@ -35,7 +35,8 @@
         voucherError: document.getElementById('posVoucherError'),
         customerPhone: document.getElementById('posCustomerPhone'),
         lookupCustomer: document.getElementById('posLookupCustomer'),
-        customerFound: document.getElementById('posCustomerFound'),
+                customerFound: document.getElementById('posCustomerFound'),
+        customerSuggest: document.getElementById('posCustomerSuggest'),
         customerEmail: document.getElementById('customerEmail'),
         receiverName: document.getElementById('posReceiverName'),
         receiverPhone: document.getElementById('posReceiverPhone'),
@@ -902,6 +903,248 @@
             updateChange();
         });
     });
+        // ------------------------------------------------------------------ gợi ý SĐT khách (khớp CHỨA)
+    /* Phải đăng ký keydown TRƯỚC khối Enter→lookupCustomer bên dưới: hai listener
+       trên cùng một phần tử chạy theo thứ tự đăng ký, kể cả khi đặt capture. */
+    var URL_SUGGEST = '/admin/ban-hang/goi-y-khach';
+    var suggestTimer = null;
+    var suggestSeq = 0;
+    var suggestItems = [];
+    var suggestActive = -1;
+
+    function suggestDigits(raw) {
+        var d = String(raw == null ? '' : raw).replace(/\D/g, '');
+        if (d.indexOf('84') === 0 && d.length > 9) { d = '0' + d.substring(2); }
+        return d;
+    }
+
+    function closeSuggest() {
+        suggestItems = [];
+        suggestActive = -1;
+        if (refs.customerSuggest) {
+            refs.customerSuggest.hidden = true;
+            refs.customerSuggest.innerHTML = '';
+        }
+        if (refs.customerPhone) {
+            refs.customerPhone.setAttribute('aria-expanded', 'false');
+            refs.customerPhone.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function pickSuggest(item) {
+        if (!item) { return; }
+        /* Gán .value bằng JS KHÔNG phát sự kiện input, nên handler xoá khách cũ
+           ở dưới không chạy ngược lại và không xoá mất dữ liệu vừa điền. */
+        if (refs.customerPhone) { refs.customerPhone.value = item.phone || ''; }
+        if (refs.customerEmail) { refs.customerEmail.value = item.email || ''; }
+        var autoName = '';
+        if (refs.receiverName && (!refs.receiverName.value || refs.receiverName.value === 'Khách lẻ tại quầy')) {
+            refs.receiverName.value = item.fullName || '';
+            autoName = item.fullName || '';
+        }
+        var autoPhone = '';
+        if (refs.receiverPhone && !refs.receiverPhone.value) {
+            refs.receiverPhone.value = item.phone || '';
+            autoPhone = item.phone || '';
+        }
+        lookedUpCustomer = { fullName: autoName, phone: autoPhone };
+        if (refs.customerFound) {
+            refs.customerFound.hidden = false;
+            refs.customerFound.className = 'alert alert-success py-2 small mb-2';
+            refs.customerFound.textContent = 'Khách quen: ' + item.fullName
+                + ' (' + item.email + ') – hoá đơn sẽ gắn vào tài khoản này.';
+        }
+        closeSuggest();
+        if (refs.customerPhone) { refs.customerPhone.focus(); }
+    }
+
+    function renderSuggest(list, fragment) {
+        var box = refs.customerSuggest;
+        if (!box) { return; }
+        box.innerHTML = '';
+        suggestItems = list || [];
+        suggestActive = -1;
+        if (!suggestItems.length) {
+            box.appendChild(el('div', 'vg-suggest-empty small',
+                'Không có khách quen nào có SĐT chứa "' + fragment + '".'));
+            box.hidden = false;
+            if (refs.customerPhone) { refs.customerPhone.setAttribute('aria-expanded', 'true'); }
+            return;
+        }
+        suggestItems.forEach(function (item, i) {
+            var b = el('button', 'vg-suggest-item');
+            b.type = 'button';
+            b.id = 'posSuggestOpt' + i;
+            b.setAttribute('role', 'option');
+            b.setAttribute('aria-selected', 'false');
+            b.appendChild(el('span', 'vg-suggest-phone', item.phone || ''));
+            b.appendChild(el('span', 'vg-suggest-name', item.fullName || ''));
+            b.appendChild(el('span', 'vg-suggest-mail', item.email || ''));
+            /* Giữ focus ở ô nhập để blur không giết click. */
+            b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function () { pickSuggest(item); });
+            box.appendChild(b);
+        });
+        box.hidden = false;
+        if (refs.customerPhone) { refs.customerPhone.setAttribute('aria-expanded', 'true'); }
+    }
+
+    function moveSuggest(delta) {
+        if (!refs.customerSuggest || !suggestItems.length) { return; }
+        var buttons = refs.customerSuggest.querySelectorAll('.vg-suggest-item');
+        if (!buttons.length) { return; }
+        suggestActive = (suggestActive + delta + buttons.length) % buttons.length;
+        Array.prototype.forEach.call(buttons, function (b, i) {
+            var on = i === suggestActive;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        if (refs.customerPhone) {
+            refs.customerPhone.setAttribute('aria-activedescendant', 'posSuggestOpt' + suggestActive);
+        }
+        buttons[suggestActive].scrollIntoView({ block: 'nearest' });
+    }
+
+    function requestSuggest() {
+        if (suggestTimer) { clearTimeout(suggestTimer); }
+        var fragment = suggestDigits(refs.customerPhone ? refs.customerPhone.value : '');
+        if (fragment.length < 3) { closeSuggest(); return; }
+        var seq = ++suggestSeq;
+        suggestTimer = setTimeout(function () {
+            request(URL_SUGGEST + '?phone=' + encodeURIComponent(fragment))
+                .then(function (list) {
+                    if (seq === suggestSeq) { renderSuggest(list, fragment); }
+                })
+                .catch(function () {
+                    if (seq === suggestSeq) { closeSuggest(); }
+                });
+        }, 250);
+    }
+
+    if (refs.customerPhone && refs.customerSuggest) {
+        refs.customerPhone.addEventListener('input', requestSuggest);
+        refs.customerPhone.addEventListener('keydown', function (e) {
+            if (refs.customerSuggest.hidden) { return; }
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveSuggest(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); moveSuggest(-1); }
+            else if (e.key === 'Escape') { e.preventDefault(); closeSuggest(); }
+            else if (e.key === 'Enter' && suggestActive >= 0) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                pickSuggest(suggestItems[suggestActive]);
+            }
+        });
+        document.addEventListener('click', function (e) {
+            if (refs.customerSuggest.hidden) { return; }
+            if (e.target.closest('#posCustomerSuggest') || e.target === refs.customerPhone) { return; }
+            closeSuggest();
+        });
+    }
+
+        // ------------------------------------------------------------------ bảng chọn khách (modal)
+    /* Dùng lại pickSuggest() để điền hoá đơn: MỘT đường ghi dữ liệu khách,
+       không để modal và gợi ý inline điền lệch nhau. */
+    var URL_PICKER = '/admin/ban-hang/khach-tim';
+    var pickerEl = document.getElementById('posCustomerModal');
+    var pickerList = document.querySelector('[data-customer-list]');
+    var pickerCount = document.querySelector('[data-customer-count]');
+    var pickerClear = document.querySelector('[data-customer-clear]');
+    var pickerFilters = Array.prototype.slice.call(document.querySelectorAll('[data-customer-filter]'));
+    var pickerSeq = 0;
+    var pickerTimer = null;
+    var pickerModal = (pickerEl && typeof bootstrap !== 'undefined' && bootstrap.Modal)
+        ? bootstrap.Modal.getOrCreateInstance(pickerEl) : null;
+
+    function pickerMessage(text, spinning) {
+        if (!pickerList) { return; }
+        pickerList.innerHTML = '';
+        var box = el('div', 'vg-customer-empty small');
+        if (spinning) {
+            var spin = el('span', 'spinner-border spinner-border-sm me-2');
+            spin.setAttribute('aria-hidden', 'true');
+            box.appendChild(spin);
+        }
+        box.appendChild(document.createTextNode(text));
+        pickerList.appendChild(box);
+    }
+
+    function renderPicker(data) {
+        if (!pickerList) { return; }
+        var rows = (data && data.customers) || [];
+        var total = Number((data && data.total) || 0);
+        pickerList.innerHTML = '';
+        if (!rows.length) {
+            pickerMessage('Không có khách nào khớp bộ lọc.', false);
+            if (pickerCount) { pickerCount.textContent = '0 khách'; }
+            return;
+        }
+        rows.forEach(function (item) {
+            var b = el('button', 'vg-customer-row');
+            b.type = 'button';
+            b.setAttribute('role', 'option');
+            b.setAttribute('aria-selected', 'false');
+            b.appendChild(el('span', 'vg-customer-name', item.fullName || '(chưa có tên)'));
+            b.appendChild(el('span', 'vg-customer-mail', item.email || ''));
+            b.appendChild(el('span', 'vg-customer-phone', item.phone || 'chưa có SĐT'));
+            b.addEventListener('click', function () { pickFromPicker(item); });
+            pickerList.appendChild(b);
+        });
+        if (pickerCount) {
+            pickerCount.textContent = total > rows.length
+                ? rows.length + '/' + total + ' khách – gõ thêm để thu hẹp'
+                : total + ' khách';
+        }
+    }
+
+    function requestPicker() {
+        if (pickerTimer) { clearTimeout(pickerTimer); }
+        var params = new URLSearchParams();
+        pickerFilters.forEach(function (input) {
+            var v = input.value.trim();
+            if (v) { params.set(input.getAttribute('data-customer-filter'), v); }
+        });
+        var seq = ++pickerSeq;
+        pickerTimer = setTimeout(function () {
+            pickerMessage('Đang tải danh sách khách…', true);
+            request(URL_PICKER + '?' + params.toString())
+                .then(function (data) {
+                    if (seq === pickerSeq) { renderPicker(data); }
+                })
+                .catch(function () {
+                    if (seq !== pickerSeq) { return; }
+                    pickerMessage('Không tải được danh sách khách. Kiểm tra kết nối rồi thử lại.', false);
+                    if (pickerCount) { pickerCount.textContent = ''; }
+                });
+        }, 250);
+    }
+
+    function pickFromPicker(item) {
+        if (!pickerModal || !pickerEl) { pickSuggest(item); return; }
+        /* Bootstrap trả focus về nút mở modal sau khi đóng. Điền hoá đơn SAU
+           sự kiện hidden để focus rơi đúng ô SĐT, không bị kéo ngược lại nút. */
+        pickerEl.addEventListener('hidden.bs.modal', function () { pickSuggest(item); }, { once: true });
+        pickerModal.hide();
+    }
+
+    if (pickerEl && pickerList) {
+        pickerFilters.forEach(function (input) {
+            input.addEventListener('input', requestPicker);
+        });
+        if (pickerClear) {
+            pickerClear.addEventListener('click', function () {
+                pickerFilters.forEach(function (input) { input.value = ''; });
+                requestPicker();
+                if (pickerFilters[0]) { pickerFilters[0].focus(); }
+            });
+        }
+        /* Mở bảng là nạp ngay danh sách (không bắt gõ trước) – đúng yêu cầu
+           "bấm icon là thấy toàn bộ khách". */
+        pickerEl.addEventListener('show.bs.modal', requestPicker);
+        pickerEl.addEventListener('shown.bs.modal', function () {
+            if (pickerFilters[0]) { pickerFilters[0].focus(); }
+        });
+    }
+
     if (refs.lookupCustomer) {
         refs.lookupCustomer.addEventListener('click', lookupCustomer);
     }
