@@ -4,6 +4,8 @@ import com.example.demo.catalog.dto.BulkPriceForm;
 import com.example.demo.catalog.dto.VariantBulkForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
+import com.example.demo.catalog.dto.ProductSaleForm;
+import com.example.demo.catalog.dto.ProductSaleResult;
 import com.example.demo.catalog.dto.VariantForm;
 import com.example.demo.catalog.entity.*;
 import com.example.demo.catalog.enums.BulkPriceMode;
@@ -59,6 +61,7 @@ public class AdminProductServiceImpl implements AdminProductService {
     private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
     private static final BigDecimal MAX_DISCOUNT_PERCENT = BigDecimal.valueOf(90);
     private static final int MAX_BULK_VARIANTS = 40;
+    private static final int MAX_SALE_PRODUCTS = 200;
     private static final BigDecimal MAX_VARIANT_PRICE = new BigDecimal("100000000");
     private static final int MAX_VARIANT_STOCK = 100_000;
 
@@ -375,24 +378,9 @@ public class AdminProductServiceImpl implements AdminProductService {
                 continue;
             }
 
-            if (mode == BulkPriceMode.DISCOUNT) {
-                BigDecimal base = variant.getOriginalPrice() != null ? variant.getOriginalPrice() : variant.getPrice();
-                BigDecimal newPrice = base.multiply(BigDecimal.valueOf(100).subtract(percent))
-                        .divide(HUNDRED, 0, RoundingMode.HALF_UP);
-                newPrice = roundToThousand(newPrice);
-                if (newPrice.compareTo(base) >= 0) {
-                    continue;   // làm tròn lên bằng giá gốc ⇒ không còn ý nghĩa giảm giá
-                }
-                variant.setOriginalPrice(base);
-                variant.setPrice(newPrice);
-            } else {
-                if (variant.getOriginalPrice() == null) {
-                    continue;   // không có Giá gốc thì không có gì để bỏ
-                }
-                variant.setPrice(variant.getOriginalPrice());
-                variant.setOriginalPrice(null);
+            if (!applyPriceMode(variant, mode, percent)) {
+                continue;
             }
-
             productVariantRepository.save(variant);
             updated++;
         }
@@ -404,6 +392,108 @@ public class AdminProductServiceImpl implements AdminProductService {
                     : "các biến thể đã chọn chưa có Giá gốc."));
         }
         return updated;
+    }
+
+    /**
+     * Áp một mức giảm / bỏ giảm lên MỘT biến thể. Trả về true nếu có thay đổi.
+     * Dùng chung cho cả đường theo biến thể và đường theo sản phẩm để hai nơi
+     * không bao giờ lệch nhau về làm tròn hay ràng buộc original >= price.
+     */
+    private boolean applyPriceMode(ProductVariant variant, BulkPriceMode mode, BigDecimal percent) {
+        if (mode == BulkPriceMode.DISCOUNT) {
+            BigDecimal base = variant.getOriginalPrice() != null ? variant.getOriginalPrice() : variant.getPrice();
+            BigDecimal newPrice = roundToThousand(base.multiply(HUNDRED.subtract(percent))
+                    .divide(HUNDRED, 0, RoundingMode.HALF_UP));
+            if (newPrice.compareTo(base) >= 0) {
+                return false;   // làm tròn về đúng giá cũ ⇒ không còn ý nghĩa giảm giá
+            }
+            variant.setOriginalPrice(base);
+            variant.setPrice(newPrice);
+            return true;
+        }
+        if (variant.getOriginalPrice() == null) {
+            return false;       // không có Giá gốc thì không có gì để bỏ
+        }
+        variant.setPrice(variant.getOriginalPrice());
+        variant.setOriginalPrice(null);
+        return true;
+    }
+
+    /**
+     * Áp giá theo SẢN PHẨM: một mức % cho mọi biến thể của các sản phẩm được chọn.
+     * Sản phẩm chưa có biến thể / đã xoá mềm / không đổi giá được BỎ QUA và đếm lại,
+     * không làm hỏng cả lô và không im lặng.
+     */
+    @Override
+    @Transactional
+    public ProductSaleResult applySaleToProducts(ProductSaleForm form) {
+        BulkPriceMode mode = form.getMode() == null ? BulkPriceMode.DISCOUNT : form.getMode();
+        BigDecimal percent = form.getPercent() == null ? BigDecimal.ZERO : form.getPercent();
+        if (mode == BulkPriceMode.DISCOUNT
+                && (percent.signum() <= 0 || percent.compareTo(MAX_DISCOUNT_PERCENT) > 0)) {
+            throw new BusinessException("Phần trăm giảm giá phải lớn hơn 0 và không quá "
+                    + MAX_DISCOUNT_PERCENT.toPlainString() + "%. Bạn nhập lại giúp nhé.");
+        }
+
+        List<Integer> productIds;
+        if (form.isAllFiltered()) {
+            String kw = (form.getKeyword() == null || form.getKeyword().isBlank()) ? null : form.getKeyword().trim();
+            productIds = productRepository.searchForAdmin(form.getStatus(), form.getBrandId(),
+                            form.getCategoryId(), kw, PageRequest.of(0, MAX_SALE_PRODUCTS))
+                    .getContent().stream().map(Product::getId).toList();
+            if (productIds.isEmpty()) {
+                throw new BusinessException("Bộ lọc hiện tại không khớp sản phẩm nào để áp giá.");
+            }
+        } else {
+            productIds = form.getProductIds() == null ? List.of() : form.getProductIds().stream()
+                    .filter(java.util.Objects::nonNull).distinct().toList();
+            if (productIds.isEmpty()) {
+                throw new BusinessException("Bạn hãy tích chọn ít nhất một sản phẩm, "
+                        + "hoặc bật \"Áp cho tất cả sản phẩm khớp bộ lọc\".");
+            }
+            if (productIds.size() > MAX_SALE_PRODUCTS) {
+                throw new BusinessException("Tối đa " + MAX_SALE_PRODUCTS
+                        + " sản phẩm mỗi lần. Bạn chia nhỏ danh sách giúp nhé.");
+            }
+        }
+
+        Map<Integer, List<ProductVariant>> byProduct = productVariantRepository.findByProductIdIn(productIds)
+                .stream().collect(Collectors.groupingBy(variant -> variant.getProduct().getId()));
+
+        int touched = 0, updated = 0, skipped = 0;
+        for (Integer productId : productIds) {
+            Product product = productRepository.findDetailById(productId).orElse(null);
+            if (product == null || product.isDeleted()) {
+                skipped++;
+                continue;
+            }
+            List<ProductVariant> variants = byProduct.getOrDefault(productId, List.of());
+            if (variants.isEmpty()) {
+                skipped++;
+                continue;
+            }
+            int changed = 0;
+            for (ProductVariant variant : variants) {
+                if (!applyPriceMode(variant, mode, percent)) {
+                    continue;
+                }
+                productVariantRepository.save(variant);
+                changed++;
+            }
+            if (changed == 0) {
+                skipped++;
+            } else {
+                touched++;
+                updated += changed;
+            }
+        }
+
+        if (updated == 0) {
+            throw new BusinessException(mode == BulkPriceMode.DISCOUNT
+                    ? "Không có biến thể nào đổi giá: phần trăm quá nhỏ nên giá làm tròn về đúng giá cũ."
+                    : "Các sản phẩm đã chọn chưa có Giá gốc nên không có gì để bỏ giảm.");
+        }
+        return new ProductSaleResult(touched, updated, skipped);
     }
 
     /** Làm tròn giá về mệnh giá 1.000 ₫ cho dễ đọc. */

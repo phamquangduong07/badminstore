@@ -779,3 +779,86 @@ html[data-bs-theme="dark"] .vg-hint-toggle:hover { background: rgba(126,208,165,
     .vg-hint-body.collapsing { transition: none; }
     .vg-hint-toggle { transition: none; }
 }
+/* =========================================================================
+   Round 11 — Khối khuyến mãi theo sản phẩm: thẻ kính + công tắc kính thay ô tích.
+   Giải thích chuyển vào hint hover/focus (data-hint của variant-tools.js) nên
+   không còn đoạn chữ cố định chiếm chỗ. Chọn sản phẩm bằng cả dòng.
+   Cùng token --vg-* / --lg-* như phần còn lại của khu quản trị.
+   ========================================================================= */
+html .vglass .sale-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+html .vglass .sale-title { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; }
+html .vglass .sale-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.9rem; height: 1.9rem; border-radius: 10px;
+    background: linear-gradient(140deg, var(--vg-green-d), var(--vg-green-dd));
+    color: #fff; box-shadow: var(--vg-btn-specular);
+}
+html .vglass .sale-count {
+    font-size: .78rem; font-weight: 700; padding: .3rem .8rem; border-radius: 999px;
+    border: 1px solid var(--vg-border); background: var(--vg-chip);
+    color: var(--vg-green-text); box-shadow: var(--vg-btn-specular);
+}
+html .vglass .sale-count.sale-count--all {
+    color: #fff; border-color: rgba(255, 255, 255, .25);
+    background: linear-gradient(140deg, var(--vg-green-d), var(--vg-green-dd));
+}
+html .vglass .sale-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem; }
+html .vglass .sale-field { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+html .vglass .sale-field--mode { flex: 1 1 13rem; }
+html .vglass .sale-field--pct { width: 7.5rem; }
+html .vglass .sale-pct { position: relative; }
+html .vglass .sale-pct .form-control { padding-right: 2.1rem; -moz-appearance: textfield; appearance: textfield; }
+html .vglass .sale-pct .form-control::-webkit-outer-spin-button,
+html .vglass .sale-pct .form-control::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html .vglass .sale-pct-unit {
+    position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+    color: var(--vg-muted); font-weight: 700; pointer-events: none;
+}
+html .vglass .sale-apply { margin-left: auto; }
+
+/* Công tắc kính thay ô tích "áp cả bộ lọc" */
+html .vglass .vg-switch {
+    display: inline-flex; align-items: center; gap: .55rem;
+    padding: .4rem .85rem .4rem .5rem; margin: 0;
+    border: 1px solid var(--vg-border); border-radius: 999px;
+    background-image: var(--lg-sheen), var(--vg-chip);
+    box-shadow: var(--vg-btn-specular); cursor: pointer;
+}
+html .vglass .vg-switch .form-check-input {
+    float: none; margin: 0; flex: 0 0 auto;
+    width: 2.7rem; height: 1.45rem; cursor: pointer;
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%235f6975'/%3e%3c/svg%3e");
+    background-color: var(--vg-field);
+    border: 1px solid var(--vg-border);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .22);
+    transition: background-position .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+html[data-bs-theme="dark"] .vglass .vg-switch .form-check-input {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23a7b8ae'/%3e%3c/svg%3e");
+}
+html .vglass .vg-switch .form-check-input:checked {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e");
+    background-color: var(--vg-green-d); border-color: var(--vg-green);
+    box-shadow: var(--vg-btn-specular), 0 0 0 .2rem rgba(15, 138, 95, .18);
+}
+html .vglass .vg-switch .form-check-input:focus { border-color: var(--vg-green); box-shadow: 0 0 0 .2rem rgba(15, 138, 95, .25); }
+html .vglass .vg-switch .form-check-label { cursor: pointer; }
+
+/* Ô tích chọn sản phẩm: to hơn + kính; cả dòng bấm được */
+html .vglass input[data-sale-box],
+html .vglass #saleCheckAll {
+    width: 1.2rem; height: 1.2rem; margin: 0; cursor: pointer;
+    background-color: var(--vg-field);
+    border: 1px solid var(--vg-border);
+    box-shadow: var(--vg-btn-specular);
+}
+html .vglass input[data-sale-box]:checked,
+html .vglass #saleCheckAll:checked { background-color: var(--vg-green-d); border-color: var(--vg-green); }
+html .vglass tr[data-sale-row] { cursor: pointer; }
+html .vglass tr[data-sale-row].sale-selected > td { background: var(--vg-chip); }
+html .vglass tr[data-sale-row].sale-selected > td:first-child { box-shadow: inset 3px 0 0 var(--vg-green-text); }
+
+@media (max-width: 575.98px) {
+    html .vglass .sale-field--pct { width: 100%; }
+    html .vglass .sale-apply { margin-left: 0; width: 100%; }
+}

@@ -3,6 +3,8 @@ package com.example.demo.catalog.service;
 import com.example.demo.catalog.dto.BulkPriceForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
+import com.example.demo.catalog.dto.ProductSaleForm;
+import com.example.demo.catalog.dto.ProductSaleResult;
 import com.example.demo.catalog.dto.VariantBulkForm;
 import com.example.demo.catalog.dto.VariantForm;
 import com.example.demo.catalog.entity.Brand;
@@ -68,6 +70,9 @@ public interface AdminProductService {
     int deleteVariantsBulk(Integer productId);
 
     int updatePricesBulk(Integer productId, BulkPriceForm form);
+
+    /** Áp một mức giảm / bỏ giảm cho MỌI biến thể của nhiều sản phẩm cùng lúc. */
+    ProductSaleResult applySaleToProducts(ProductSaleForm form);
 
     List<ProductImage> imagesOf(Integer productId);
 

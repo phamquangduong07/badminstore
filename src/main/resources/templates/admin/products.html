@@ -59,11 +59,65 @@
         </div>
     </form>
 
+    <!-- Áp giá theo SẢN PHẨM: ô tích trong bảng gắn vào form này bằng form="..."
+         giống trang biến thể, nên không phải lồng form vào các form Ẩn/Xoá từng dòng. -->
+    <!-- Khuyến mãi theo sản phẩm: thẻ kính cùng họ .card-soft. Công tắc kính thay ô tích;
+         giải thích nằm trong data-hint nên variant-tools.js hiện popup kính khi hover/focus,
+         không còn đoạn chữ cố định chiếm chỗ trên trang đã nhiều thông tin. -->
+    <form id="saleForm" class="card-soft mb-3" method="post"
+          th:action="@{/admin/san-pham/khuyen-mai}"
+          data-confirm="Áp mức giá này cho các sản phẩm đã chọn?">
+        <input type="hidden" name="keyword" th:value="${keyword}">
+        <input type="hidden" name="brandId" th:value="${brandFilter}">
+        <input type="hidden" name="categoryId" th:value="${categoryFilter}">
+        <input type="hidden" name="status" th:value="${statusFilter}">
+        <div class="card-header sale-head">
+            <span class="sale-title">
+                <span class="sale-ico"><i class="bi bi-percent" aria-hidden="true"></i></span>
+                Khuyến mãi theo sản phẩm
+            </span>
+            <span class="sale-count" data-sale-count aria-live="polite">Đã chọn 0/0 sản phẩm trang này</span>
+        </div>
+        <div class="card-body sale-body">
+            <div class="sale-field sale-field--mode">
+                <label class="form-label small mb-0" for="saleMode">Kiểu cập nhật</label>
+                <select class="form-select" id="saleMode" name="mode">
+                    <option th:each="m : ${bulkModes}" th:value="${m.name()}" th:text="${m.label}">Kiểu</option>
+                </select>
+            </div>
+            <div class="sale-field sale-field--pct">
+                <label class="form-label small mb-0" for="salePercent">Giảm giá</label>
+                <div class="sale-pct">
+                    <input class="form-control" id="salePercent" name="percent" type="number"
+                           min="1" max="90" step="1" value="10" inputmode="numeric">
+                    <span class="sale-pct-unit" aria-hidden="true">%</span>
+                </div>
+            </div>
+            <div class="sale-field">
+                <span class="form-label small mb-0">Phạm vi</span>
+                <label class="form-check form-switch vg-switch"
+                       data-hint="Ô tích ở đầu mỗi dòng chỉ chọn sản phẩm trên TRANG đang xem – đổi trang là mất tích. Bật công tắc này để áp cho TẤT CẢ sản phẩm khớp bộ lọc hiện tại, kể cả những trang khác.">
+                    <input class="form-check-input" type="checkbox" role="switch" id="saleAll"
+                           name="allFiltered" value="true" data-sale-all
+                           data-hint="Ô tích ở đầu mỗi dòng chỉ chọn sản phẩm trên TRANG đang xem – đổi trang là mất tích. Bật công tắc này để áp cho TẤT CẢ sản phẩm khớp bộ lọc hiện tại, kể cả những trang khác.">
+                    <span class="form-check-label small">Cả bộ lọc</span>
+                </label>
+            </div>
+            <button class="btn btn-glass btn-glass--primary sale-apply" type="submit" data-sale-submit>
+                <i class="bi bi-cash-stack" aria-hidden="true"></i> Áp dụng
+            </button>
+        </div>
+    </form>
+
     <div class="card-soft">
         <div class="table-responsive table-scroll">
             <table class="table table-hover align-middle mb-0 table-sticky">
                 <thead>
-                <tr>
+                           <tr>
+                    <th scope="col" class="text-center">
+                        <input class="form-check-input" type="checkbox" id="saleCheckAll"
+                               aria-label="Chọn tất cả sản phẩm trên trang này">
+                    </th>
                     <th scope="col">Ảnh</th>
                     <th scope="col">Mã / Tên sản phẩm</th>
                     <th scope="col">Hãng – Loại</th>
@@ -74,7 +128,12 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="row : ${products.content}">
+                           <tr th:each="row : ${products.content}" data-sale-row>
+                    <td class="text-center">
+                        <input class="form-check-input" type="checkbox" form="saleForm" name="productIds"
+                               th:value="${row.product.id}" data-sale-box
+                               th:attr="aria-label=|Chọn sản phẩm ${row.product.name}|">
+                    </td>
                     <td>
                         <img th:if="${row.thumbnailUrl != null}" th:src="@{${row.thumbnailUrl}}"
                              th:alt="${'Ảnh ' + row.product.name}" class="admin-thumb border" loading="lazy">
@@ -138,8 +197,8 @@
                         </div>
                     </td>
                 </tr>
-                <tr th:if="${products.empty}">
-                    <td colspan="7" class="p-0"
+                      <tr th:if="${products.empty}">
+                    <td colspan="8" class="p-0"
                         th:insert="~{fragments/common :: emptyState('bi-box', 'Không có sản phẩm nào phù hợp bộ lọc.')}"></td>
                 </tr>
                 </tbody>
@@ -154,6 +213,100 @@
             query=|keyword=${#uris.escapeQueryParam(keyword ?: '')}&brandId=${brandFilter ?: ''}&categoryId=${categoryFilter ?: ''}&status=${statusFilter ?: ''}|)}"></div>
 
 </div>
+
+<script>
+/* Áp giá theo sản phẩm: đếm lựa chọn, chọn cả trang, và chặn gửi khi chưa chọn gì.
+   Ô tích gắn vào #saleForm bằng form="..." nên KHÔNG được remove khỏi DOM. */
+(function () {
+    'use strict';
+    var form = document.getElementById('saleForm');
+    if (!form) { return; }
+    var rows = Array.prototype.slice.call(document.querySelectorAll('tr[data-sale-row]'));
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-sale-box]'));
+    var checkAll = document.getElementById('saleCheckAll');
+    var all = document.querySelector('[data-sale-all]');
+    var counter = document.querySelector('[data-sale-count]');
+    var submit = form.querySelector('[data-sale-submit]');
+    var percent = document.getElementById('salePercent');
+    var mode = document.getElementById('saleMode');
+
+    function picked() { return boxes.filter(function (b) { return b.checked; }).length; }
+
+    function sync() {
+        var usingAll = !!(all && all.checked);
+        var n = picked();
+        rows.forEach(function (r) {
+            var b = r.querySelector('[data-sale-box]');
+            r.classList.toggle('sale-selected', !usingAll && !!(b && b.checked));
+        });
+        boxes.forEach(function (b) { b.disabled = usingAll; });
+        if (checkAll) {
+            checkAll.disabled = usingAll || boxes.length === 0;
+            checkAll.checked = !usingAll && boxes.length > 0 && n === boxes.length;
+            checkAll.indeterminate = !usingAll && n > 0 && n < boxes.length;
+        }
+             if (counter) {
+            counter.textContent = usingAll
+                ? 'Sẽ áp cho TẤT CẢ sản phẩm khớp bộ lọc'
+                : 'Đã chọn ' + n + '/' + boxes.length + ' sản phẩm trang này';
+            counter.classList.toggle('sale-count--all', usingAll);
+        }
+        if (submit) { submit.disabled = !usingAll && n === 0; }
+        if (percent) { percent.disabled = mode && mode.value === 'CLEAR_DISCOUNT'; }
+    }
+
+    boxes.forEach(function (b) { b.addEventListener('change', sync); });
+    if (checkAll) {
+        checkAll.addEventListener('change', function () {
+            boxes.forEach(function (b) { b.checked = checkAll.checked; });
+            sync();
+        });
+    }
+    if (all) { all.addEventListener('change', sync); }
+    if (mode) { mode.addEventListener('change', sync); }
+
+    /* Pha CAPTURE: chạy trước hộp xác nhận của main.js và trước app.js,
+       nên không còn cảnh bấm xác nhận rồi mới nhận lỗi server. */
+    document.addEventListener('submit', function (e) {
+        if (e.target !== form) { return; }
+        var usingAll = !!(all && all.checked);
+        if (!usingAll && picked() === 0) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (typeof window.badToast === 'function') {
+                window.badToast('warning', 'Hãy tích chọn ít nhất một sản phẩm, hoặc bật "Áp cho tất cả sản phẩm khớp bộ lọc".');
+            }
+            return;
+        }
+        if (!usingAll && mode && mode.value === 'DISCOUNT') {
+            var v = Number(percent && percent.value);
+            if (!isFinite(v) || v <= 0 || v > 90) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (typeof window.badToast === 'function') {
+                    window.badToast('warning', 'Phần trăm giảm giá phải từ 1 đến 90.');
+                }
+                if (percent) { percent.focus(); }
+            }
+        }
+    }, true);
+
+    /* Bấm thân dòng để chọn sản phẩm – không phải ngắm ô tích nhỏ.
+       Không cướp click của link / nút / form trong cột Thao tác. */
+    document.addEventListener('click', function (e) {
+        if (all && all.checked) { return; }
+        if (e.target.closest('a, button, input, label, form, select, textarea')) { return; }
+        var row = e.target.closest('tr[data-sale-row]');
+        if (!row) { return; }
+        var b = row.querySelector('[data-sale-box]');
+        if (!b || b.disabled) { return; }
+        b.checked = !b.checked;
+        sync();
+    });
+
+    sync();
+})();
+</script>
 </th:block>
 
 </body>

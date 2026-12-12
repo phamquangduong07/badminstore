@@ -3,6 +3,8 @@ package com.example.demo.catalog.controller;
 import com.example.demo.catalog.dto.BulkPriceForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
+import com.example.demo.catalog.dto.ProductSaleForm;
+import com.example.demo.catalog.dto.ProductSaleResult;
 import com.example.demo.catalog.dto.VariantForm;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductImage;
@@ -71,8 +73,46 @@ public class AdminProductController {
         model.addAttribute("categoryFilter", categoryId);
         model.addAttribute("statusFilter", status);
         model.addAttribute("pageNumbers", Pagination.pageNumbers(products, PAGE_LINK_WINDOW));
+        model.addAttribute("bulkModes", BulkPriceMode.values());
+        if (!model.containsAttribute("saleForm")) {
+            model.addAttribute("saleForm", new ProductSaleForm());
+        }
         model.addAttribute("adminMenu", "products");
         return "admin/products";
+    }
+
+    /**
+     * Áp một mức giảm / bỏ giảm cho MỌI biến thể của nhiều sản phẩm cùng lúc.
+     * Ở ngay trang danh sách nên admin lọc xong là áp được, không phải mở từng sản phẩm.
+     */
+    @PostMapping("/khuyen-mai")
+    public String applySaleToProducts(@ModelAttribute("saleForm") ProductSaleForm form,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            ProductSaleResult result = adminProductService.applySaleToProducts(form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã áp giá cho " + result.variantsUpdated() + " biến thể thuộc "
+                            + result.productsTouched() + " sản phẩm."
+                            + (result.productsSkipped() > 0
+                            ? " Bỏ qua " + result.productsSkipped()
+                            + " sản phẩm chưa có biến thể hoặc không có gì thay đổi."
+                            : ""));
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        if (form.getKeyword() != null && !form.getKeyword().isBlank()) {
+            redirectAttributes.addAttribute("keyword", form.getKeyword());
+        }
+        if (form.getBrandId() != null) {
+            redirectAttributes.addAttribute("brandId", form.getBrandId());
+        }
+        if (form.getCategoryId() != null) {
+            redirectAttributes.addAttribute("categoryId", form.getCategoryId());
+        }
+        if (form.getStatus() != null) {
+            redirectAttributes.addAttribute("status", form.getStatus().name());
+        }
+        return "redirect:/admin/san-pham";
     }
 
     @GetMapping("/tao-moi")
