@@ -266,7 +266,7 @@ public class AdminProductController {
             int kept = total - deleted;
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã xoá " + deleted + " biến thể của \"" + product.getName() + "\""
-                            + (kept > 0 ? ". Giữ lại " + kept + " biến thể đã có trong đơn hàng – chuyển \"Ngừng bán\" nếu muốn ẩn." : "."));
+                                                   + (kept > 0 ? ". Giữ lại " + kept + " biến thể đã có trong đơn hàng hoặc giỏ hàng – chuyển sang \"Ngừng bán\" nếu muốn ẩn." : "."));
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

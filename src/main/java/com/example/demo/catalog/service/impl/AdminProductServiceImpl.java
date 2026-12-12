@@ -13,6 +13,7 @@ import com.example.demo.common.exception.BusinessException;
 import com.example.demo.common.exception.NotFoundException;
 import com.example.demo.catalog.repository.BrandRepository;
 import com.example.demo.catalog.repository.CategoryRepository;
+import com.example.demo.cart.repository.CartItemRepository;
 import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.catalog.repository.ProductImageRepository;
 import com.example.demo.catalog.repository.ProductRepository;
@@ -65,6 +66,7 @@ public class AdminProductServiceImpl implements AdminProductService {
     private final ProductVariantRepository productVariantRepository;
     private final ProductImageRepository productImageRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
     private final FileStorageService fileStorageService;
@@ -234,9 +236,13 @@ public class AdminProductServiceImpl implements AdminProductService {
     @Transactional
     public void deleteVariant(Integer productId, Integer variantId) {
         ProductVariant variant = requireVariant(productId, variantId);
-        if (orderItemRepository.existsByProductVariantId(variantId)) {
+            if (orderItemRepository.existsByProductVariantId(variantId)) {
             throw new BusinessException("Biến thể " + variant.getSku()
                     + " đã có trong đơn hàng nên không thể xoá. Hãy chuyển sang trạng thái \"Ngừng bán\".");
+        }
+        if (cartItemRepository.existsByProductVariantId(variantId)) {
+            throw new BusinessException("Biến thể " + variant.getSku()
+                    + " đang nằm trong giỏ hàng của khách nên không thể xoá. Hãy chuyển sang \"Ngừng bán\", hoặc đợi khách xoá khỏi giỏ rồi xoá lại.");
         }
         String imageUrl = variant.getImageUrl();
         productVariantRepository.delete(variant);
@@ -314,7 +320,8 @@ public class AdminProductServiceImpl implements AdminProductService {
         }
         int deleted = 0;
         for (ProductVariant variant : variants) {
-            if (orderItemRepository.existsByProductVariantId(variant.getId())) {
+                  if (orderItemRepository.existsByProductVariantId(variant.getId())
+                    || cartItemRepository.existsByProductVariantId(variant.getId())) {
                 continue;
             }
             String imageUrl = variant.getImageUrl();
@@ -323,7 +330,7 @@ public class AdminProductServiceImpl implements AdminProductService {
             deleted++;
         }
         if (deleted == 0) {
-            throw new BusinessException("Không xoá được biến thể nào: tất cả đã có trong đơn hàng. "
+             throw new BusinessException("Không xoá được biến thể nào: tất cả đã có trong đơn hàng hoặc đang nằm trong giỏ hàng của khách. "
                     + "Hãy chuyển sang \"Ngừng bán\" để ẩn khỏi trang khách.");
         }
         return deleted;

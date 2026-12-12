@@ -283,7 +283,7 @@
                         </div>
 
                         <div th:if="${detail.returnableByCustomer}">
-                            <button class="btn btn-sm btn-glass w-100" type="button"
+                            <button class="btn btn-sm btn-glass btn-glass--primary w-100" type="button"
                                     data-bs-toggle="collapse" th:attr="data-bs-target=|#returnBox${detail.order.id}|"
                                     aria-expanded="false" th:attrappend="aria-controls=|returnBox${detail.order.id}|">
                                 <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Yêu cầu hoàn trả (100%)
@@ -298,7 +298,7 @@
                                     <textarea class="form-control mb-2" th:id="|returnReason${detail.order.id}|" name="reason"
                                               rows="2" minlength="10" maxlength="500" required
                                               placeholder="Ví dụ: vợt không đúng mô tả…"></textarea>
-                                    <button type="submit" class="btn btn-outline-dark w-100">
+                               <button type="submit" class="btn btn-outline-primary w-100">
                                         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Gửi yêu cầu hoàn trả
                                     </button>
                                 </form>

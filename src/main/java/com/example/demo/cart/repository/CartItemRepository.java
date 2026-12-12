@@ -13,8 +13,10 @@ public interface CartItemRepository extends JpaRepository<CartItem, Integer> {
     List<CartItem> findByUserIdOrderByCreatedAtDesc(Integer userId);
 
     Optional<CartItem> findByUserIdAndProductVariantId(Integer userId, Integer productVariantId);
-
     long countByUserId(Integer userId);
+
+    /** Biến thể còn nằm trong giỏ của bất kỳ khách nào → không được xoá biến thể. */
+    boolean existsByProductVariantId(Integer productVariantId);
 
     void deleteByUserId(Integer userId);
 

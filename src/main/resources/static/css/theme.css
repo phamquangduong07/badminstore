@@ -4376,3 +4376,22 @@ body .swal2-popup.bad-confirm {
         color: var(--bad-primary-text);
     }
 }   
+/* =========================================================================
+43. nút outline-dark chưa được theme đổi màu (Bootstrap để chữ #212529).
+Trên nền tối nó vô hình lúc nghỉ, hover tô xám phá nhận diện.
+Đặt biến màu của Bootstrap bằng !important để thắng mọi rule nạp sau,
+kể cả khi template vẫn còn class btn-outline-dark cũ.
+========================================================================= */
+html .btn-outline-dark,
+html .order-detail-page .btn-outline-dark {
+    --bs-btn-color: var(--bad-primary-text) !important;
+    --bs-btn-border-color: var(--bad-primary-text) !important;
+    --bs-btn-hover-color: #fff !important;
+    --bs-btn-hover-bg: var(--bad-primary-dark) !important;
+    --bs-btn-hover-border-color: var(--bad-primary-dark) !important;
+    --bs-btn-active-color: #fff !important;
+    --bs-btn-active-bg: var(--bad-primary-darker) !important;
+    --bs-btn-active-border-color: var(--bad-primary-darker) !important;
+    --bs-btn-disabled-color: var(--bad-primary-text) !important;
+    --bs-btn-disabled-border-color: var(--bad-primary-text) !important;
+}

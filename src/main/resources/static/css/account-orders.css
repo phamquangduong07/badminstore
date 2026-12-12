@@ -357,3 +357,19 @@ html[data-bs-theme="dark"] .account-page .account-nav .list-group-item.active {
     border-color: rgba(126, 208, 165, .45);
     color: #a5e2c2;
 }
+/* ============ 6. Chống nút vô hình trên nền tối ============
+   btn-outline-dark là biến thể outline DUY NHẤT theme.css chưa đổi màu:
+   nền tối chữ #212529 = vô hình, hover tô xám #212529 phá nhận diện.
+   Trang này映射 mọi outline-dark về outline xanh thương hiệu qua token. */
+.order-detail-page .btn-outline-dark {
+    --bs-btn-color: var(--bad-primary-text);
+    --bs-btn-border-color: var(--bad-primary-text);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--bad-primary-dark);
+    --bs-btn-hover-border-color: var(--bad-primary-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bad-primary-darker);
+    --bs-btn-active-border-color: var(--bad-primary-darker);
+    --bs-btn-disabled-color: var(--bad-primary-text);
+    --bs-btn-disabled-border-color: var(--bad-primary-text);
+}
