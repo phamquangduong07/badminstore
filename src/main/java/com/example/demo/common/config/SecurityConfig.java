@@ -33,12 +33,6 @@ public class SecurityConfig {
             "/thanh-toan/vnpay/**", "/api/vnpay/**"
     };
 
-    /**
-     * Webhook GHN – mở ĐÚNG một path, chỉ method POST.
-     * Các API /api/ghn/* khác vẫn yêu cầu đăng nhập như trước.
-     */
-    private static final String GHN_WEBHOOK_PATH = "/api/webhooks/ghn/order-status";
-
     private final FlashMessageAuthenticationSuccessHandler authenticationSuccessHandler;
 
     @Bean
@@ -46,12 +40,8 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_URLS).permitAll()
-                        .requestMatchers(HttpMethod.POST, GHN_WEBHOOK_PATH).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                // GHN không gửi được CSRF token của shop; chỉ miễn đúng path webhook,
-                // còn toàn bộ form/admin vẫn giữ CSRF.
-                .csrf(csrf -> csrf.ignoringRequestMatchers(GHN_WEBHOOK_PATH))
                 .formLogin(form -> form
                         .loginPage("/dang-nhap")
                         .loginProcessingUrl("/dang-nhap")

@@ -20,7 +20,7 @@ public class AddressForm {
     private String receiverName;
 
     @NotBlank(message = "Vui lòng nhập số điện thoại người nhận.")
-    @Pattern(regexp = "^(0|\\+84)\\d{9,10}$", message = "Số điện thoại không hợp lệ (ví dụ: 0912345678 hoặc +84912345678).")
+    @Pattern(regexp = "^(0|\\+84)[35789]\\d{8}$", message = "Số điện thoại không hợp lệ (ví dụ: 0912345678 hoặc +84912345678).")
     private String receiverPhone;
 
     @NotBlank(message = "Vui lòng nhập tỉnh/thành phố.")

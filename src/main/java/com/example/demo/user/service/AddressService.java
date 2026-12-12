@@ -25,6 +25,8 @@ public interface AddressService {
 
     UserAddress create(Integer userId, AddressForm form);
 
+    UserAddress update(Integer userId, Integer addressId, AddressForm form);
+
     void setDefault(Integer userId, Integer addressId);
 
     void delete(Integer userId, Integer addressId);

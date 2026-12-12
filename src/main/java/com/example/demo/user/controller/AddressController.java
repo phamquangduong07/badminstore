@@ -1,6 +1,7 @@
 package com.example.demo.user.controller;
 
 import com.example.demo.user.dto.AddressForm;
+import com.example.demo.user.entity.UserAddress;
 import com.example.demo.user.service.AddressService;
 import com.example.demo.auth.service.CustomUserDetails;
 import com.example.demo.shipping.service.GhnAddressService;
@@ -14,6 +15,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,6 +65,52 @@ public class AddressController {
         addressService.create(currentUser.getUserId(), form);
         redirectAttributes.addFlashAttribute("successMessage",
                 "Đã lưu địa chỉ của \"" + form.getReceiverName().trim() + "\".");
+        return "redirect:" + safeNext(next);
+    }
+
+    /** Mở form sửa: đổ địa chỉ hiện có vào đúng form thêm mới. */
+    @GetMapping("/{id}/sua")
+    public String editForm(@AuthenticationPrincipal CustomUserDetails currentUser,
+                           @PathVariable("id") Integer id, Model model) {
+        UserAddress address = addressService.requireOwned(currentUser.getUserId(), id);
+        AddressForm form = new AddressForm();
+        form.setReceiverName(address.getReceiverName());
+        form.setReceiverPhone(address.getReceiverPhone());
+        form.setProvinceName(address.getProvinceName());
+        form.setDistrictName(address.getDistrictName());
+        form.setWardName(address.getWardName());
+        form.setAddressDetail(address.getAddressDetail());
+        form.setDefaultAddress(address.isDefaultAddress());
+        form.setProvinceId(address.getProvinceId());
+        form.setDistrictId(address.getDistrictId());
+        form.setWardCode(address.getWardCode());
+        model.addAttribute("form", form);
+        model.addAttribute("editId", id);
+        model.addAttribute("addresses", addressService.list(currentUser.getUserId()));
+        prepareGhnModel(model);
+        return "shop/addresses";
+    }
+
+    @PostMapping("/{id}/sua")
+    public String update(@AuthenticationPrincipal CustomUserDetails currentUser,
+                         @PathVariable("id") Integer id,
+                         @Valid @ModelAttribute("form") AddressForm form,
+                         BindingResult bindingResult,
+                         @RequestParam(name = "next", required = false) String next,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
+        addressService.requireOwned(currentUser.getUserId(), id);
+        rejectIncompleteGhnLocation(form, bindingResult);
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("addresses", addressService.list(currentUser.getUserId()));
+            model.addAttribute("editId", id);
+            model.addAttribute("openForm", true);
+            prepareGhnModel(model);
+            return "shop/addresses";
+        }
+        addressService.update(currentUser.getUserId(), id, form);
+        redirectAttributes.addFlashAttribute("successMessage",
+                "Đã cập nhật địa chỉ của \"" + form.getReceiverName().trim() + "\".");
         return "redirect:" + safeNext(next);
     }
 

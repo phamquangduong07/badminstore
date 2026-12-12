@@ -1,10 +1,8 @@
 package com.example.demo.order.controller;
 
-import com.example.demo.order.dto.ManualOrderForm;
-import com.example.demo.shipping.dto.GhnSyncResult;
 import com.example.demo.shipping.dto.GhnApiException;
-import com.example.demo.shipping.dto.GhnCancelResult;
-import com.example.demo.shipping.dto.GhnOrderResult;
+import com.example.demo.shipping.service.GhnAddressService;
+import com.example.demo.order.dto.ManualOrderForm;
 import com.example.demo.order.dto.OrderDetailView;
 import com.example.demo.order.dto.OrderSummaryView;
 import com.example.demo.order.entity.Order;
@@ -21,8 +19,6 @@ import com.example.demo.catalog.repository.ProductVariantRepository;
 import com.example.demo.user.repository.UserRepository;
 import com.example.demo.auth.service.CustomUserDetails;
 import com.example.demo.admin.service.ExcelReportService;
-import com.example.demo.shipping.service.GhnAddressService;
-import com.example.demo.shipping.service.GhnShippingService;
 import com.example.demo.order.service.OrderService;
 import com.example.demo.payment.service.QrPaymentService;
 import com.example.demo.common.util.ExcelResponse;
@@ -65,7 +61,6 @@ public class AdminOrderController {
     private final OrderService orderService;
     private final ProductVariantRepository productVariantRepository;
     private final UserRepository userRepository;
-    private final GhnShippingService ghnShippingService;
     private final GhnAddressService ghnAddressService;
     private final QrPaymentService qrPaymentService;
     private final ExcelReportService excelReportService;
@@ -116,8 +111,6 @@ public class AdminOrderController {
         model.addAttribute("ghnMock", ghnAddressService.isMock());
         model.addAttribute("ghnProduction", ghnAddressService.isProduction());
         model.addAttribute("ghnEnvironment", ghnAddressService.getEnvironmentLabel());
-        model.addAttribute("ghnFeeEstimate", ghnShippingService.estimatedFee(detail.getOrder()));
-        model.addAttribute("ghnWeightGram", ghnShippingService.weightOf(detail.getOrder()));
         // Chỉ đổi được sản phẩm khi đơn chưa trừ kho và chưa ghi nhận thanh toán
         model.addAttribute("canSwapItems", canSwapItems(detail));
         model.addAttribute("hasShortage", hasShortage(detail));
@@ -207,63 +200,6 @@ public class AdminOrderController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/admin/don-hang/" + id;
         }
-    }
-
-    /** Đẩy đơn sang GHN để lấy mã vận đơn (đơn phải đã xác nhận – đã trừ kho). */
-    @PostMapping("/{id}/ghn/tao-van-don")
-    public String pushToGhn(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
-        try {
-            GhnOrderResult result = ghnShippingService.pushOrder(id);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã tạo vận đơn GHN " + result.orderCode() + ", phí vận chuyển "
-                            + Money.format(BigDecimal.valueOf(result.totalFee())) + ".");
-        } catch (BusinessException | GhnApiException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Không tạo được vận đơn GHN: " + ex.getMessage());
-        }
-        return "redirect:/admin/don-hang/" + id;
-    }
-
-    /** Kéo trạng thái vận đơn từ GHN về đơn của shop (giao xong ⇒ DELIVERED, hoàn hàng ⇒ RETURNED/CANCELLED). */
-    @PostMapping("/{id}/ghn/dong-bo")
-    public String syncGhn(@PathVariable("id") Integer id,
-                          @AuthenticationPrincipal CustomUserDetails admin,
-                          RedirectAttributes redirectAttributes) {
-        try {
-            GhnSyncResult result = ghnShippingService.syncStatus(id, admin.getUserId());
-            if (result.changed()) {
-                redirectAttributes.addFlashAttribute("successMessage", result.message());
-            } else {
-                redirectAttributes.addFlashAttribute("successMessage", "Đã kiểm tra GHN: " + result.message());
-            }
-        } catch (BusinessException | GhnApiException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Không đồng bộ được trạng thái GHN: "
-                    + ex.getMessage());
-        }
-        return "redirect:/admin/don-hang/" + id;
-    }
-
-    /** Huỷ vận đơn GHN; chỉ khi GHN xác nhận thành công mới huỷ đơn shop và cộng lại kho. */
-    @PostMapping("/{id}/ghn/huy-van-don")
-    public String cancelGhn(@PathVariable("id") Integer id,
-                            @RequestParam(name = "reason", required = false) String reason,
-                            @RequestParam(name = "reasonCode", required = false) String reasonCode,
-                            @AuthenticationPrincipal CustomUserDetails admin,
-                            RedirectAttributes redirectAttributes) {
-        try {
-            GhnCancelResult result = ghnShippingService.cancelOrder(id, reason, reasonCode, admin.getUserId());
-            if (result.result()) {
-                redirectAttributes.addFlashAttribute("successMessage",
-                        "Đã huỷ vận đơn GHN " + result.orderCode() + ". Đơn hàng đã được huỷ và cộng lại kho.");
-            } else {
-                redirectAttributes.addFlashAttribute("errorMessage",
-                        "GHN chưa huỷ được vận đơn: "
-                                + (result.message() == null ? "không rõ lý do" : result.message()));
-            }
-        } catch (BusinessException | GhnApiException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Không huỷ được vận đơn GHN: " + ex.getMessage());
-        }
-        return "redirect:/admin/don-hang/" + id;
     }
 
     /** Xác nhận nhanh từ danh sách: PENDING → CONFIRMED (kèm trừ kho). */

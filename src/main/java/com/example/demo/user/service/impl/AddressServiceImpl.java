@@ -13,7 +13,8 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.example.demo.shipping.service.GhnAddressService;
+import com.example.demo.shipping.service.GhnAddressService;
+
 import com.example.demo.user.service.AddressService;
 
 /**
@@ -91,6 +92,22 @@ public class AddressServiceImpl implements AddressService {
             saved.setDefaultAddress(true);
         }
         return saved;
+    }
+
+    /** Sửa địa chỉ: kiểm tra chủ sở hữu, áp lại form + mã GHN như khi thêm mới. */
+    @Override
+    @Transactional
+    public UserAddress update(Integer userId, Integer addressId, AddressForm form) {
+        UserAddress address = requireOwned(userId, addressId);
+        apply(address, form);
+        // Tích "mặc định" khi sửa → chuyển mặc định sang địa chỉ này.
+        // Bỏ tích KHÔNG hạ mặc định: muốn đổi mặc định hãy bấm "Đặt mặc định" ở địa chỉ khác,
+        // để tài khoản không bao giờ rơi vào trạng thái không có địa chỉ mặc định.
+        if (form.isDefaultAddress() && !address.isDefaultAddress()) {
+            addressRepository.clearDefaultAddress(userId);
+            address.setDefaultAddress(true);
+        }
+        return addressRepository.save(address);
     }
 
     @Override

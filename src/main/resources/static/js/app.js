@@ -99,7 +99,7 @@
 
   // 8) Bộ kiểm tra dữ liệu.
   var EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
-  var PHONE_RE = /^(0|\+84)\d{9,10}$/;
+  var PHONE_RE = /^(0|\+84)[35789]\d{8}$/;
   var GMAIL_OK = { 'gmail.com': true, 'googlemail.com': true };
   // Đuôi không tồn tại thật → chắn cứng, kèm gợi ý sửa.
   var TLD_FIX = {
@@ -265,6 +265,12 @@
           } else {
             return { input: el, msg: issue.message, issue: issue };
           }
+        }
+      }
+      if (el.type === 'tel' || /phone/i.test(el.name || '')) {
+        var pv = (el.value || '').trim();
+        if (pv && !PHONE_RE.test(pv)) {
+          return { input: el, msg: 'Số điện thoại chưa đúng (ví dụ: 0912345678). Đầu số hợp lệ: 03/05/07/08/09, đủ 10 số.' };
         }
       }
       if (!el.validity.valid) {
