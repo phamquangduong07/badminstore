@@ -222,21 +222,36 @@
                     </h2>
 
                     <!-- Voucher: nút mở modal kính; không JS thì ô nhập thường bên dưới -->
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                         <span class="small fw-semibold">
                             <i class="bi bi-ticket-perforated" aria-hidden="true"></i> Mã giảm giá
                         </span>
-                        <button class="btn btn-sm btn-glass btn-glass--primary" type="button"
-                                data-bs-toggle="modal" data-bs-target="#voucherModal">
-                            <i class="bi bi-plus-lg" aria-hidden="true"></i> Nhập mã
-                        </button>
+                        <span class="d-flex align-items-center gap-2">
+                            <a class="small" th:if="${cartVoucherCode != null}" th:href="@{/gio-hang}">Bỏ mã</a>
+                            <button class="btn btn-sm btn-glass btn-glass--primary" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#voucherModal">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Nhập mã
+                            </button>
+                        </span>
+                    </div>
+
+                    <div class="alert alert-warning py-2 small" role="alert" th:if="${cartVoucherError != null}">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <span th:text="${cartVoucherError}">Mã không dùng được</span>
+                    </div>
+                    <div class="alert alert-success py-2 small" role="alert" th:if="${cartVoucherCode != null}">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        Đang áp dụng <strong th:text="${cartVoucherCode}">MA</strong>
+                        – <span th:text="${cartVoucherDescription}">Giảm 10%</span>
+                        (<span th:insert="~{fragments/common :: money(${cartVoucherDiscount})}">0 ₫</span>).
                     </div>
                     <noscript>
-                        <form method="get" th:action="@{/thanh-toan}" class="mb-3">
+                                               <form method="get" th:action="@{/gio-hang}" class="mb-3">
                             <label class="form-label small fw-semibold" for="cartVoucherNs">Mã giảm giá</label>
                             <div class="d-flex gap-2">
                                 <input class="form-control text-uppercase" id="cartVoucherNs" name="voucher"
-                                       maxlength="50" placeholder="Nhập mã giảm giá" autocomplete="off" spellcheck="false">
+                                       maxlength="50" placeholder="Nhập mã giảm giá" autocomplete="off" spellcheck="false"
+                                       th:value="${cartVoucherInput}">
                                 <button type="submit" class="btn btn-outline-primary flex-shrink-0">Áp dụng</button>
                             </div>
                         </form>
@@ -252,6 +267,12 @@
                         <span class="text-muted">Tạm tính</span>
                         <span class="fw-semibold" th:insert="~{fragments/common :: money(${cart.subtotal})}">0 ₫</span>
                     </div>
+                                      <div class="summary-row" th:if="${cartVoucherDiscount != null and cartVoucherDiscount.signum() > 0}">
+                        <span class="text-muted">Giảm giá</span>
+                        <span class="text-success fw-semibold">
+                            −<span th:insert="~{fragments/common :: money(${cartVoucherDiscount})}">0 ₫</span>
+                        </span>
+                    </div>
                     <div class="summary-row">
                         <span class="text-muted">Phí vận chuyển</span>
                         <span class="small text-muted text-end">tính ở bước thanh toán</span>
@@ -259,10 +280,11 @@
 
                     <div class="summary-row summary-row-total">
                         <span>Tổng cộng</span>
-                        <span class="price fs-5" th:insert="~{fragments/common :: money(${cart.subtotal})}">0 ₫</span>
+                        <span class="price fs-5" th:insert="~{fragments/common :: money(${cartTotalAfterVoucher})}">0 ₫</span>
                     </div>
 
-                    <a class="btn btn-primary btn-lg w-100 mt-3" th:href="@{/thanh-toan}"
+                                     <a class="btn btn-primary btn-lg w-100 mt-3"
+                       th:href="@{/thanh-toan(voucher=${cartVoucherCode})}"
                        th:unless="${cart.hasIssues}">
                         <i class="bi bi-bag-check" aria-hidden="true"></i> Tiến hành đặt hàng
                     </a>
@@ -298,13 +320,13 @@
                                     </h2>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                                 </div>
-                                <form method="get" th:action="@{/thanh-toan}">
+                                                              <form method="get" th:action="@{/gio-hang}">
                                     <div class="modal-body">
                                         <label class="form-label small" for="cartVoucher">Mã giảm giá</label>
                                         <input class="form-control text-uppercase" id="cartVoucher" name="voucher"
                                                maxlength="50" placeholder="Ví dụ: SALE10" autocomplete="off"
-                                               spellcheck="false" required>
-                                        <div class="form-text">Mã sẽ được kiểm tra ở bước thanh toán.</div>
+                                               spellcheck="false" required th:value="${cartVoucherInput}">
+                                        <div class="form-text">Mã được kiểm tra ngay tại giỏ hàng.</div>
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-glass" data-bs-dismiss="modal">Huỷ</button>

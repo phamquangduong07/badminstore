@@ -112,8 +112,8 @@ public class CheckoutController {
         model.addAttribute("ghnNewAddress", ghnAddressService.isNewAddressModel());
         model.addAttribute("ghnWeightGram", ghnAddressService.shippingWeight(summary.getTotalQuantity()));
         model.addAttribute("ghnWarehouse", ghnAddressService.warehouseAddress());
-        // Phí mặc định của shop (0 nếu đơn được miễn phí) – JavaScript dùng khi khách chọn địa chỉ
-        // không có mã GHN, tách khỏi summary.shippingFee vì phí đó đã tính theo địa chỉ đang chọn.
+        // Phí cố định của shop – JavaScript dùng khi GHN bị tắt trong cấu hình,
+        // tách khỏi summary.shippingFee vì phí đó đã tính theo địa chỉ đang chọn.
         model.addAttribute("shopShippingFee", CheckoutService.shippingFeeFor(summary.getCart().getSubtotal()));
     }
 }

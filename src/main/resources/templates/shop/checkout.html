@@ -161,7 +161,7 @@
         <div class="col-lg-4 order-1 order-lg-2">
             <div class="card border-0 shadow-sm summary-card" data-ghn-fee-preview
                  th:attr="data-subtotal=${summary.cart.subtotal},data-discount=${summary.discountAmount},
-                          data-default-fee=${shopShippingFee},data-free-shipping=${summary.amountToFreeShipping.signum() == 0},
+                                                    data-default-fee=${shopShippingFee},
                           data-weight=${ghnWeightGram},data-ghn-shipping=${ghnShippingEnabled},data-ghn-new-model=${ghnNewAddress}">
                 <div class="card-header d-flex justify-content-between align-items-center gap-2">
                     <span class="fw-semibold"><i class="bi bi-receipt text-primary" aria-hidden="true"></i> Đơn hàng của bạn</span>
@@ -240,20 +240,13 @@
                                     <i class="bi bi-truck" aria-hidden="true"></i> theo GHN
                                 </span>
                             </span>
-                            <span>
-                                <span th:if="${summary.freeShipping}" data-shipping-fee class="text-success fw-semibold">Miễn phí</span>
-                                <span th:if="${!summary.freeShipping and summary.shippingFeeAvailable}" data-shipping-fee
+                                                      <span>
+                                <span th:if="${summary.shippingFeeAvailable}" data-shipping-fee
                                       th:insert="~{fragments/common :: money(${summary.shippingFee})}">0 ₫</span>
-                                <span th:if="${!summary.shippingFeeAvailable}" data-shipping-fee
+                                <span th:unless="${summary.shippingFeeAvailable}" data-shipping-fee
                                       class="text-warning-emphasis fw-semibold">Chưa tính được</span>
                             </span>
                         </div>
-
-                        <p class="small text-muted checkout-hint"
-                           th:if="${summary.amountToFreeShipping != null and !summary.freeShipping and summary.amountToFreeShipping.signum() > 0}">
-                            Mua thêm <span th:insert="~{fragments/common :: money(${summary.amountToFreeShipping})}">0 ₫</span>
-                            để được miễn phí vận chuyển.
-                        </p>
 
                         <div class="summary-row" th:if="${summary.discountAmount != null and summary.discountAmount.signum() > 0}">
                             <span class="text-muted">Giảm giá</span>

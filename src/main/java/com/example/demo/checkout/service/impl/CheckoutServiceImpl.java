@@ -101,7 +101,7 @@ public class CheckoutServiceImpl implements CheckoutService {
 
         UserAddress address = addressService.findOwned(userId, addressId).orElse(null);
         ShippingQuote quote = shippingQuote(cart.getSubtotal(), address, cart.getTotalQuantity());
-        return new CheckoutSummary(cart, quote.fee(), FREE_SHIPPING_THRESHOLD, applied, voucherError, quote.fromGhn());
+        return new CheckoutSummary(cart, quote.fee(), applied, voucherError, quote.fromGhn());
     }
 
     /** Tạo đơn hàng online: kiểm tra giỏ + địa chỉ + tồn kho, lưu đơn và xoá giỏ trong 1 transaction. */
@@ -187,23 +187,21 @@ public class CheckoutServiceImpl implements CheckoutService {
     }
 
     /**
-     * Phí vận chuyển THẬT của một địa chỉ cụ thể – phí ship DỰA TRÊN API GIAO HÀNG NHANH:
-     * – đơn đủ ngưỡng miễn phí (khuyến mãi của shop) ⇒ 0 ₫;
+     * Phí vận chuyển THẬT của một địa chỉ cụ thể – lấy từ API GIAO HÀNG NHANH:
      * – GHN bị TẮT trong cấu hình (app.ghn.enabled=false / thiếu token, shopId) ⇒ phí cố định của shop;
      * – GHN đang bật ⇒ phí theo API GHN (theo địa chỉ + khối lượng, có cache);
-     *   không tính được (địa chỉ nhập tay chưa có mã GHN, GHN lỗi) ⇒ fee = null: KHÔNG tự dùng phí cố định,
+     *   không tính được (địa chỉ thiếu mã GHN, GHN lỗi) ⇒ fee = null: KHÔNG tự dùng phí cố định,
      *   trang thanh toán báo "chưa tính được" và {@link #placeOrder} chặn đặt hàng.
+     * KHÔNG có nhánh miễn phí theo giá trị đơn nữa – mọi đơn online đều trả phí giao hàng.
      */
     private ShippingQuote shippingQuote(BigDecimal subtotal, UserAddress address, int totalQuantity) {
-        BigDecimal shopFee = CheckoutService.shippingFeeFor(subtotal);
         if (!ghnAddressService.isShippingAvailable()) {
-            return new ShippingQuote(shopFee, false);
+            return new ShippingQuote(CheckoutService.shippingFeeFor(subtotal), false);
         }
         if (address == null) {
             return new ShippingQuote(null, false);
         }
-        // Shop GHN dùng địa chỉ MỚI 2 cấp ⇒ GHN chỉ tạo vận đơn được với địa chỉ kiểu mới.
-        // Địa chỉ lưu theo kiểu cũ (có Quận/Huyện) phải được chọn lại, kể cả khi đơn được miễn phí ship.
+        // Shop GHN dùng địa chỉ MỚI 2 cấp ⇒ địa chỉ lưu kiểu cũ (còn Quận/Huyện) phải chọn lại.
         if (ghnAddressService.isNewAddressModel() && address.getDistrictId() != null) {
             return new ShippingQuote(null, false);
         }
@@ -214,8 +212,7 @@ public class CheckoutServiceImpl implements CheckoutService {
         if (ghnFee == null) {
             return new ShippingQuote(null, false);          // GHN không nhận địa chỉ này ⇒ không giao được
         }
-        // Đơn đủ ngưỡng: miễn phí cho khách, nhưng địa chỉ đã được GHN xác nhận giao được ở bước trên.
-        return shopFee.signum() == 0 ? new ShippingQuote(BigDecimal.ZERO, false) : new ShippingQuote(ghnFee, true);
+        return new ShippingQuote(ghnFee, true);
     }
 
     /** Phí ship (null = GHN chưa tính được) + cờ cho biết phí đó có đến từ GHN hay không (để gắn nhãn). */

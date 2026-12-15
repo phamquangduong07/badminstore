@@ -1,7 +1,12 @@
 package com.example.demo.cart.controller;
 
 import com.example.demo.cart.dto.CartLine;
+import com.example.demo.cart.dto.CartView;
 import com.example.demo.cart.service.CartService;
+import com.example.demo.common.exception.BusinessException;
+import com.example.demo.voucher.entity.Voucher;
+import com.example.demo.voucher.service.VoucherService;
+import java.math.BigDecimal;
 import com.example.demo.auth.service.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -31,6 +36,7 @@ public class CartController {
     private static final String PRODUCT_PATH_PREFIX = "/san-pham/";
 
     private final CartService cartService;
+    private final VoucherService voucherService;
 
     /** Xoá các dòng được chọn (checkbox) trong trang giỏ hàng. */
     @PostMapping("/xoa-nhieu")
@@ -53,9 +59,40 @@ public class CartController {
         return "redirect:/gio-hang";
     }
 
+    /**
+     * Giỏ hàng. Mã giảm giá nhập tại đây được kiểm tra NGAY trên giỏ, không đẩy khách sang
+     * trang thanh toán như trước: sai ⇒ báo lỗi tại chỗ, đúng ⇒ hiện số giảm và mang mã
+     * theo liên kết "Tiến hành đặt hàng" sang /thanh-toan?voucher=...
+     * Không dùng session: mã nằm trong URL nên F5 / copy link vẫn giữ đúng trạng thái.
+     */
     @GetMapping
-    public String view(@AuthenticationPrincipal CustomUserDetails currentUser, Model model) {
-        model.addAttribute("cart", cartService.getCart(currentUser.getUserId()));
+    public String view(@AuthenticationPrincipal CustomUserDetails currentUser,
+                       @RequestParam(name = "voucher", required = false) String voucherCode,
+                       Model model) {
+        CartView cart = cartService.getCart(currentUser.getUserId());
+        model.addAttribute("cart", cart);
+
+        String code = voucherService.normalizeCode(voucherCode);
+        String appliedCode = null;
+        String description = null;
+        String error = null;
+        BigDecimal discount = BigDecimal.ZERO;
+        if (code != null && !cart.isEmpty()) {
+            try {
+                Voucher voucher = voucherService.requireUsable(code, cart.getSubtotal());
+                discount = voucherService.discountOf(voucher, cart.getSubtotal());
+                appliedCode = voucher.getCode();
+                description = voucherService.describe(voucher);
+            } catch (BusinessException ex) {
+                error = ex.getMessage();
+            }
+        }
+        model.addAttribute("cartVoucherCode", appliedCode);
+        model.addAttribute("cartVoucherInput", code);
+        model.addAttribute("cartVoucherDescription", description);
+        model.addAttribute("cartVoucherError", error);
+        model.addAttribute("cartVoucherDiscount", discount);
+        model.addAttribute("cartTotalAfterVoucher", cart.getSubtotal().subtract(discount));
         return "shop/cart";
     }
 

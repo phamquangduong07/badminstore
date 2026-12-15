@@ -7,12 +7,14 @@ import com.example.demo.cart.dto.CartView;
  * Số liệu của bước thanh toán: giỏ hàng + phí vận chuyển + voucher + tổng thanh toán.
  * Mọi con số đều do server tính từ dữ liệu trong DB (không nhận từ client).
  *
+ * KHÔNG còn miễn phí vận chuyển theo ngưỡng giá trị đơn: phí luôn là phí GHN,
+ * hoặc phí cố định của shop khi GHN tắt.
+ *
  * @param voucherError lý do voucher trong URL không dùng được (null = không có lỗi) – hiển thị
  *                     ngay trên trang để khách sửa mã, không cần chuyển trang.
  */
 public record CheckoutSummary(CartView cart,
                               BigDecimal shippingFee,
-                              BigDecimal freeShippingThreshold,
                               AppliedVoucher voucher,
                               String voucherError,
                               boolean ghnShippingFee) {
@@ -30,10 +32,6 @@ public record CheckoutSummary(CartView cart,
         return shippingFee;
     }
 
-    public BigDecimal getFreeShippingThreshold() {
-        return freeShippingThreshold;
-    }
-
     public AppliedVoucher getVoucher() {
         return voucher;
     }
@@ -47,20 +45,7 @@ public record CheckoutSummary(CartView cart,
         return ghnShippingFee;
     }
 
-    /** Số tiền cần mua thêm để được miễn phí vận chuyển (0 = đã được miễn). */
-    public BigDecimal getAmountToFreeShipping() {
-        if (freeShippingThreshold == null) {
-            return BigDecimal.ZERO;
-        }
-        BigDecimal missing = freeShippingThreshold.subtract(cart.getSubtotal());
-        return missing.signum() <= 0 ? BigDecimal.ZERO : missing;
-    }
-
-    public boolean isFreeShipping() {
-        return shippingFee != null && shippingFee.signum() == 0;
-    }
-
-    /** false = GHN chưa tính được phí cho địa chỉ đang chọn (địa chỉ thiếu mã GHN / GHN lỗi) ⇒ chưa đặt được. */
+    /** false = GHN chưa tính được phí cho địa chỉ đang chọn ⇒ chưa đặt được. */
     public boolean isShippingFeeAvailable() {
         return shippingFee != null;
     }

@@ -769,7 +769,6 @@
         var subtotal = Number(panel.dataset.subtotal || 0);
         var discount = Number(panel.dataset.discount || 0);
         var defaultFee = Number(panel.dataset.defaultFee || 0);
-        var freeShipping = panel.dataset.freeShipping === 'true';
         var weight = Number(panel.dataset.weight || 0);
         var feeLabel = panel.querySelector('[data-shipping-fee]');
         var totalLabel = panel.querySelector('[data-order-total]');
@@ -792,20 +791,7 @@
         }
 
         /** fee = null nghĩa là GHN chưa tính được phí cho địa chỉ đang chọn. */
-        function applyFee(fee, fromGhn) {
-            if (freeShipping) {
-                // Miễn phí ship cho khách, nhưng địa chỉ vẫn phải được GHN nhận giao (fee != null).
-                if (feeLabel) {
-                    feeLabel.textContent = fee != null ? 'Miễn phí' : 'Chưa tính được';
-                    feeLabel.classList.toggle('text-success', fee != null);
-                    feeLabel.classList.toggle('text-warning-emphasis', fee == null);
-                }
-                if (totalLabel) {
-                    totalLabel.textContent = formatMoney(subtotal - discount);
-                }
-                setFeeAvailable(fee != null);
-                return;
-            }
+              function applyFee(fee, fromGhn) {
             var available = fee != null;
             if (feeLabel) {
                 feeLabel.textContent = available ? formatMoney(fee) : 'Chưa tính được';

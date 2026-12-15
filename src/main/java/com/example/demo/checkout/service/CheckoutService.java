@@ -23,9 +23,6 @@ public interface CheckoutService {
     /** Phí cố định của shop – CHỈ dùng khi tích hợp GHN bị tắt trong cấu hình (bình thường phí lấy từ API GHN). */
     public static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
 
-    /** Khuyến mãi của shop: đơn từ ngưỡng này được miễn phí vận chuyển. */
-    public static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("5000000");
-
     CheckoutSummary preview(Integer userId, String rawVoucherCode);
 
     CheckoutSummary preview(Integer userId, String rawVoucherCode, Integer addressId);
@@ -34,7 +31,12 @@ public interface CheckoutService {
 
     Optional<UserAddress> defaultAddress(Integer userId);
 
+    /**
+     * Phí cố định của shop khi GHN tắt. KHÔNG còn miễn phí theo giá trị đơn:
+     * mọi đơn online đều trả phí giao hàng. Giữ tham số subtotal để mọi nơi đang gọi
+     * không phải sửa chữ ký — nhờ vậy không caller nào còn tạo ra phí 0 theo ngưỡng.
+     */
     public static BigDecimal shippingFeeFor(BigDecimal subtotal) {
-        return subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0 ? BigDecimal.ZERO : SHIPPING_FEE;
+        return SHIPPING_FEE;
     }
 }

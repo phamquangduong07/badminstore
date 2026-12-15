@@ -373,3 +373,107 @@ html[data-bs-theme="dark"] .account-page .account-nav .list-group-item.active {
     --bs-btn-disabled-color: var(--bad-primary-text);
     --bs-btn-disabled-border-color: var(--bad-primary-text);
 }
+/* ============ 7. Phân trang địa chỉ giao hàng ============
+   Kính cùng họ với .orders-page .order-card: --lg-sheen + --lg-surface,
+   viền trên sáng / dưới tối, specular. Không hard-code màu.
+   Trang đang đứng nhuộm --lg-tint như chip đang chọn ở nơi khác. */
+.addr-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    margin-top: 1rem;
+}
+.addr-pager-pages {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+}
+.addr-pager-step,
+.addr-pager-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0 .6rem;
+    border: 1px solid;
+    border-color: var(--lg-edge-top) var(--lg-edge-side) var(--lg-edge-bottom) var(--lg-edge-side);
+    border-radius: 999px;
+    background-color: var(--bad-surface);
+    background-image: var(--lg-sheen), var(--lg-surface);
+    box-shadow: var(--lg-specular);
+    color: var(--bs-body-color);
+    font-size: .85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: transform var(--bad-transition), box-shadow var(--bad-transition),
+                border-color var(--bad-transition), color var(--bad-transition);
+}
+@media (hover: hover) and (pointer: fine) {
+    .addr-pager-step:not(:disabled):hover,
+    .addr-pager-num:not(.is-current):hover {
+        transform: translateY(-1px);
+        border-color: var(--lg-tint-edge);
+        box-shadow: var(--lg-specular), var(--bad-card-shadow-hover);
+        color: var(--bad-primary-text);
+    }
+}
+.addr-pager-step:focus-visible,
+.addr-pager-num:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+.addr-pager-step:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+.addr-pager-num.is-current {
+    background-image: var(--lg-sheen), var(--lg-tint);
+    border-color: var(--lg-tint-edge);
+    color: var(--bad-primary-text);
+    box-shadow: var(--lg-specular), 0 0 0 .2rem rgba(var(--bs-primary-rgb), .12);
+    cursor: default;
+}
+html[data-bs-theme="dark"] .addr-pager-num.is-current { color: #a5e2c2; }
+.addr-pager-gap {
+    min-width: 1.25rem;
+    text-align: center;
+    color: var(--bad-muted);
+    user-select: none;
+}
+.addr-pager-meta {
+    margin: .55rem 0 0;
+    text-align: center;
+    font-size: .78rem;
+    color: var(--bad-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dòng hiện ra nhẹ khi đổi trang. Không gate việc gỡ dòng vào animationend
+   nên người bật "giảm chuyển động" vẫn thấy danh sách bình thường. */
+@keyframes addrRowIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+.addr-row-in { animation: addrRowIn .26s cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+    .addr-row-in { animation: none; }
+}
+
+/* Thanh cuộn riêng cho khối địa chỉ, cùng bảng màu thay vì mặc định trình duyệt. */
+[data-address-list] {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--bs-primary-rgb), .45) transparent;
+}
+[data-address-list]::-webkit-scrollbar { width: 8px; }
+[data-address-list]::-webkit-scrollbar-track { background: transparent; }
+[data-address-list]::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(var(--bs-primary-rgb), .4);
+}
+[data-address-list]::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--bs-primary-rgb), .65);
+}
