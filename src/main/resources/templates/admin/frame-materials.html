@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/admin}">
+<head>
+    <title>Chất liệu khung vợt</title>
+</head>
+<body>
+
+<th:block layout:fragment="content">
+<div class="vglass">
+
+    <div class="page-head">
+        <h1 class="page-title"><i class="bi bi-bounding-box" aria-hidden="true"></i> Chất liệu khung vợt</h1>
+        <a class="btn btn-sm btn-primary" th:href="@{/admin/chat-lieu-khung/tao-moi}">
+            <i class="bi bi-plus-square" aria-hidden="true"></i> Thêm chất liệu
+        </a>
+    </div>
+
+    <form class="card-soft mb-3" method="get" th:action="@{/admin/chat-lieu-khung}">
+        <div class="card-body row g-2 align-items-end">
+            <div class="col-sm-8 col-lg-5">
+                <label class="form-label small" for="keyword">Tìm theo tên / mô tả</label>
+                <input class="form-control" id="keyword" name="keyword" th:value="${keyword}"
+                       placeholder="Ví dụ: Pyrofil">
+            </div>
+            <div class="col-lg-4 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-search" aria-hidden="true"></i> Tìm
+                </button>
+                <a class="btn btn-outline-secondary" th:href="@{/admin/chat-lieu-khung}">Xoá lọc</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card-soft">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th scope="col">Tên chất liệu</th>
+                    <th scope="col" class="text-center">Số sản phẩm</th>
+                    <th scope="col">Cập nhật</th>
+                    <th scope="col" class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${materials}">
+                    <td>
+                        <div class="fw-semibold" th:text="${row.frameMaterial.name}">Tên chất liệu</div>
+                        <div class="small text-muted" th:if="${row.frameMaterial.description != null}"
+                             th:text="${row.frameMaterial.description}">Mô tả</div>
+                    </td>
+                    <td class="text-center">
+                        <span th:if="${row.productCount > 0}" th:text="${row.productCount}">0</span>
+                        <span th:unless="${row.productCount > 0}" class="text-muted">0</span>
+                    </td>
+                    <td class="small">
+                        <span th:insert="~{fragments/common :: dateTime(${row.frameMaterial.updatedAt})}">00/00/0000</span>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-flex justify-content-end gap-1">
+                            <a class="btn btn-sm btn-outline-primary"
+                               th:href="@{/admin/chat-lieu-khung/{id}/sua(id=${row.frameMaterial.id})}"
+                               th:attr="aria-label=|Sửa chất liệu ${row.frameMaterial.name}|" title="Sửa">
+                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                <span class="d-none d-xl-inline">Sửa</span>
+                            </a>
+                            <form th:action="@{/admin/chat-lieu-khung/{id}/xoa(id=${row.frameMaterial.id})}"
+                                  method="post" class="d-inline"
+                                  th:data-confirm="${'Xoá chất liệu ' + row.frameMaterial.name + '? Chỉ xoá được khi chưa có sản phẩm nào dùng chất liệu này.'}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit"
+                                        th:attr="aria-label=|Xoá chất liệu ${row.frameMaterial.name}|" title="Xoá">
+                                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${materials.isEmpty()}">
+                    <td colspan="4" class="p-0"
+                        th:insert="~{fragments/common :: emptyState('bi-bounding-box', 'Chưa có chất liệu khung nào. Hãy thêm để dùng khi tạo sản phẩm.')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+</th:block>
+
+</body>
+</html>

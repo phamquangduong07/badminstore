@@ -81,13 +81,25 @@ public class Product {
     @Column(name = "max_tension_kg", precision = 4, scale = 1)
     private BigDecimal maxTensionKg;
 
+    /** BẢN SAO tên chất liệu khung – trang so sánh / chi tiết đọc cột này. */
     @Nationalized
     @Column(name = "frame_material", length = 150)
     private String frameMaterial;
 
+    /** Nguồn sự thật: danh mục chất liệu khung vợt. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "frame_material_id")
+    private FrameMaterial frameMaterialCatalog;
+
+    /** BẢN SAO tên chất liệu đang chọn – giữ để trang so sánh / chi tiết / giỏ đọc như cũ. */
     @Nationalized
     @Column(name = "shaft_material", length = 150)
     private String shaftMaterial;
+
+    /** Nguồn sự thật: danh mục chất liệu thân vợt. Tên Java khác cột chữ để không đụng field trên. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shaft_material_id")
+    private ShaftMaterial shaftMaterialCatalog;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)

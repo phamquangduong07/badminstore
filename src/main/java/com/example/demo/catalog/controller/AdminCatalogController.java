@@ -2,7 +2,11 @@ package com.example.demo.catalog.controller;
 
 import com.example.demo.catalog.dto.BrandForm;
 import com.example.demo.catalog.dto.CategoryForm;
+import com.example.demo.catalog.dto.FrameMaterialForm;
+import com.example.demo.catalog.dto.ShaftMaterialForm;
+import com.example.demo.catalog.entity.FrameMaterial;
 import com.example.demo.catalog.dto.WeightClassForm;
+import com.example.demo.catalog.entity.ShaftMaterial;
 import com.example.demo.catalog.entity.Brand;
 import com.example.demo.catalog.entity.Category;
 import com.example.demo.catalog.entity.WeightClass;
@@ -282,7 +286,183 @@ public class AdminCatalogController {
         return "redirect:/admin/can-nang";
     }
 
+    // ==================== CHẤT LIỆU THÂN VỢT ====================
+
+    @GetMapping("/chat-lieu-than")
+    public String shaftMaterialList(@RequestParam(name = "keyword", required = false) String keyword, Model model) {
+        model.addAttribute("materials", adminCatalogService.searchShaftMaterials(keyword));
+        model.addAttribute("keyword", keyword == null ? "" : keyword);
+        model.addAttribute("adminMenu", "shaftMaterials");
+        return "admin/shaft-materials";
+    }
+
+    @GetMapping("/chat-lieu-than/tao-moi")
+    public String shaftMaterialCreateForm(Model model) {
+        prepareShaftMaterialForm(model, new ShaftMaterialForm(), null);
+        return "admin/shaft-material-form";
+    }
+
+    @PostMapping("/chat-lieu-than")
+    public String shaftMaterialCreate(@Valid @ModelAttribute("form") ShaftMaterialForm form,
+                                      BindingResult bindingResult,
+                                      Model model,
+                                      RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            prepareShaftMaterialForm(model, form, null);
+            return "admin/shaft-material-form";
+        }
+        try {
+            ShaftMaterial material = adminCatalogService.createShaftMaterial(form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã thêm chất liệu \"" + material.getName() + "\".");
+            return "redirect:/admin/chat-lieu-than";
+        } catch (BusinessException ex) {
+            model.addAttribute("formError", ex.getMessage());
+            prepareShaftMaterialForm(model, form, null);
+            return "admin/shaft-material-form";
+        }
+    }
+
+    @GetMapping("/chat-lieu-than/{id}/sua")
+    public String shaftMaterialEditForm(@PathVariable("id") Integer id, Model model) {
+        ShaftMaterial material = adminCatalogService.requireShaftMaterial(id);
+        ShaftMaterialForm form = new ShaftMaterialForm();
+        form.setName(material.getName());
+        form.setDescription(material.getDescription());
+        form.setSortOrder(material.getSortOrder());
+        prepareShaftMaterialForm(model, form, id);
+        return "admin/shaft-material-form";
+    }
+
+    @PostMapping("/chat-lieu-than/{id}")
+    public String shaftMaterialUpdate(@PathVariable("id") Integer id,
+                                      @Valid @ModelAttribute("form") ShaftMaterialForm form,
+                                      BindingResult bindingResult,
+                                      Model model,
+                                      RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            prepareShaftMaterialForm(model, form, id);
+            return "admin/shaft-material-form";
+        }
+        try {
+            ShaftMaterial material = adminCatalogService.updateShaftMaterial(id, form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã cập nhật chất liệu \"" + material.getName() + "\".");
+            return "redirect:/admin/chat-lieu-than";
+        } catch (BusinessException ex) {
+            model.addAttribute("formError", ex.getMessage());
+            prepareShaftMaterialForm(model, form, id);
+            return "admin/shaft-material-form";
+        }
+    }
+
+    @PostMapping("/chat-lieu-than/{id}/xoa")
+    public String shaftMaterialDelete(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            ShaftMaterial material = adminCatalogService.deleteShaftMaterial(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã xoá chất liệu \"" + material.getName() + "\" khỏi danh mục.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/chat-lieu-than";
+    }
+
     // ==================== DỮ LIỆU CHO FORM ====================
+
+    // ==================== CHẤT LIỆU KHUNG VỢT ====================
+
+    @GetMapping("/chat-lieu-khung")
+    public String frameMaterialList(@RequestParam(name = "keyword", required = false) String keyword, Model model) {
+        model.addAttribute("materials", adminCatalogService.searchFrameMaterials(keyword));
+        model.addAttribute("keyword", keyword == null ? "" : keyword);
+        model.addAttribute("adminMenu", "frameMaterials");
+        return "admin/frame-materials";
+    }
+
+    @GetMapping("/chat-lieu-khung/tao-moi")
+    public String frameMaterialCreateForm(Model model) {
+        prepareFrameMaterialForm(model, new FrameMaterialForm(), null);
+        return "admin/frame-material-form";
+    }
+
+    @PostMapping("/chat-lieu-khung")
+    public String frameMaterialCreate(@Valid @ModelAttribute("form") FrameMaterialForm form,
+                                      BindingResult bindingResult,
+                                      Model model,
+                                      RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            prepareFrameMaterialForm(model, form, null);
+            return "admin/frame-material-form";
+        }
+        try {
+            FrameMaterial material = adminCatalogService.createFrameMaterial(form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã thêm chất liệu khung \"" + material.getName() + "\".");
+            return "redirect:/admin/chat-lieu-khung";
+        } catch (BusinessException ex) {
+            model.addAttribute("formError", ex.getMessage());
+            prepareFrameMaterialForm(model, form, null);
+            return "admin/frame-material-form";
+        }
+    }
+
+    @GetMapping("/chat-lieu-khung/{id}/sua")
+    public String frameMaterialEditForm(@PathVariable("id") Integer id, Model model) {
+        FrameMaterial material = adminCatalogService.requireFrameMaterial(id);
+        FrameMaterialForm form = new FrameMaterialForm();
+        form.setName(material.getName());
+        form.setDescription(material.getDescription());
+        form.setSortOrder(material.getSortOrder());
+        prepareFrameMaterialForm(model, form, id);
+        return "admin/frame-material-form";
+    }
+
+    @PostMapping("/chat-lieu-khung/{id}")
+    public String frameMaterialUpdate(@PathVariable("id") Integer id,
+                                      @Valid @ModelAttribute("form") FrameMaterialForm form,
+                                      BindingResult bindingResult,
+                                      Model model,
+                                      RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            prepareFrameMaterialForm(model, form, id);
+            return "admin/frame-material-form";
+        }
+        try {
+            FrameMaterial material = adminCatalogService.updateFrameMaterial(id, form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã cập nhật chất liệu khung \"" + material.getName() + "\".");
+            return "redirect:/admin/chat-lieu-khung";
+        } catch (BusinessException ex) {
+            model.addAttribute("formError", ex.getMessage());
+            prepareFrameMaterialForm(model, form, id);
+            return "admin/frame-material-form";
+        }
+    }
+
+    @PostMapping("/chat-lieu-khung/{id}/xoa")
+    public String frameMaterialDelete(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            FrameMaterial material = adminCatalogService.deleteFrameMaterial(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã xoá chất liệu khung \"" + material.getName() + "\" khỏi danh mục.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/chat-lieu-khung";
+    }
+
+    private void prepareFrameMaterialForm(Model model, FrameMaterialForm form, Integer materialId) {
+        model.addAttribute("form", form);
+        model.addAttribute("materialId", materialId);
+        model.addAttribute("adminMenu", "frameMaterials");
+    }
+
+    private void prepareShaftMaterialForm(Model model, ShaftMaterialForm form, Integer materialId) {
+        model.addAttribute("form", form);
+        model.addAttribute("materialId", materialId);
+        model.addAttribute("adminMenu", "shaftMaterials");
+    }
 
     private void prepareWeightForm(Model model, WeightClassForm form, Integer weightId) {
         model.addAttribute("form", form);

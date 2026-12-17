@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -122,6 +123,10 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
 
     long countByCategoryIdAndDeletedFalse(Integer categoryId);
 
+    long countByShaftMaterialCatalogIdAndDeletedFalse(Integer shaftMaterialId);
+
+    long countByFrameMaterialCatalogIdAndDeletedFalse(Integer frameMaterialId);
+
     /** Số sản phẩm chưa xoá mềm theo từng hãng – một truy vấn cho cả trang quản lý hãng. */
     @Query("""
             select new com.example.demo.catalog.dto.CatalogUsageRow(p.brand.id, count(p.id))
@@ -139,6 +144,43 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
             group by p.category.id
             """)
     List<CatalogUsageRow> countActiveProductsByCategory();
+
+    /** Số sản phẩm chưa xoá mềm theo từng chất liệu thân vợt – một truy vấn cho cả trang quản lý. */
+    @Query("""
+            select new com.example.demo.catalog.dto.CatalogUsageRow(p.shaftMaterialCatalog.id, count(p.id))
+            from Product p
+            where p.deleted = false and p.shaftMaterialCatalog is not null
+            group by p.shaftMaterialCatalog.id
+            """)
+    List<CatalogUsageRow> countActiveProductsByShaftMaterial();
+
+    /**
+     * Đổi tên chất liệu trong danh mục ⇒ cập nhật luôn BẢN SAO tên trên mọi sản phẩm đang dùng.
+     * Không có câu này thì trang so sánh/chi tiết vẫn hiện tên cũ sau khi admin sửa tên.
+     */
+    @Modifying
+    @Query("""
+            update Product p set p.shaftMaterial = :name, p.updatedAt = CURRENT_TIMESTAMP
+            where p.shaftMaterialCatalog.id = :id
+            """)
+    int syncShaftMaterialName(@Param("id") Integer id, @Param("name") String name);
+
+    /** Số sản phẩm chưa xoá mềm theo từng chất liệu khung – một truy vấn cho cả trang quản lý. */
+    @Query("""
+            select new com.example.demo.catalog.dto.CatalogUsageRow(p.frameMaterialCatalog.id, count(p.id))
+            from Product p
+            where p.deleted = false and p.frameMaterialCatalog is not null
+            group by p.frameMaterialCatalog.id
+            """)
+    List<CatalogUsageRow> countActiveProductsByFrameMaterial();
+
+    /** Đổi tên chất liệu khung ⇒ cập nhật bản sao tên trên mọi sản phẩm đang dùng. */
+    @Modifying
+    @Query("""
+            update Product p set p.frameMaterial = :name, p.updatedAt = CURRENT_TIMESTAMP
+            where p.frameMaterialCatalog.id = :id
+            """)
+    int syncFrameMaterialName(@Param("id") Integer id, @Param("name") String name);
 
     boolean existsByProductCode(String productCode);
 

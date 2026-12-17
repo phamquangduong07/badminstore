@@ -65,6 +65,18 @@
                 <i class="bi bi-speedometer" aria-hidden="true"></i> Cân nặng
             </a>
         </li>
+                   <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'frameMaterials'} ? 'active'"
+               th:aria-current="${active == 'frameMaterials'} ? 'page' : null" th:href="@{/admin/chat-lieu-khung}">
+                <i class="bi bi-bounding-box" aria-hidden="true"></i> Chất liệu khung vợt
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'shaftMaterials'} ? 'active'"
+               th:aria-current="${active == 'shaftMaterials'} ? 'page' : null" th:href="@{/admin/chat-lieu-than}">
+                <i class="bi bi-layers" aria-hidden="true"></i> Chất liệu thân vợt
+            </a>
+        </li>
         <li class="nav-item">
             <a class="nav-link" th:classappend="${active == 'vouchers'} ? 'active'"
                th:aria-current="${active == 'vouchers'} ? 'page' : null" th:href="@{/admin/voucher}">

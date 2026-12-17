@@ -156,8 +156,10 @@ public class AdminProductController {
         form.setBalanceType(product.getBalanceType());
         form.setShaftFlexibility(product.getShaftFlexibility());
         form.setMaxTensionKg(product.getMaxTensionKg());
-        form.setFrameMaterial(product.getFrameMaterial());
-        form.setShaftMaterial(product.getShaftMaterial());
+        form.setFrameMaterialId(product.getFrameMaterialCatalog() == null
+                ? null : product.getFrameMaterialCatalog().getId());
+        form.setShaftMaterialId(product.getShaftMaterialCatalog() == null
+                ? null : product.getShaftMaterialCatalog().getId());
         form.setStatus(product.getStatus());
         prepareProductForm(model, form, id);
         return "admin/product-form";
@@ -443,6 +445,8 @@ public class AdminProductController {
         model.addAttribute("statuses", ProductStatus.values());
         model.addAttribute("balanceTypes", BalanceType.values());
         model.addAttribute("flexibilities", ShaftFlexibility.values());
+        model.addAttribute("shaftMaterials", adminProductService.shaftMaterials());
+        model.addAttribute("frameMaterials", adminProductService.frameMaterials());
         model.addAttribute("adminMenu", "products");
     }
 

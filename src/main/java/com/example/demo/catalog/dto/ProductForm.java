@@ -60,11 +60,11 @@ public class ProductForm {
     @DecimalMax(value = "40", message = "Mức căng tối đa không hợp lệ (tối đa 40 kg).")
     private BigDecimal maxTensionKg;
 
-    @Size(max = 150, message = "Chất liệu khung tối đa 150 ký tự.")
-    private String frameMaterial;
+    /** Id trong danh mục frame_materials; null = "không rõ". Thay cho ô nhập chữ trước đây. */
+    private Integer frameMaterialId;
 
-    @Size(max = 150, message = "Chất liệu thân vợt tối đa 150 ký tự.")
-    private String shaftMaterial;
+    /** Id trong danh mục shaft_materials; null = "không rõ". Thay cho ô nhập chữ trước đây. */
+    private Integer shaftMaterialId;
 
     @NotNull(message = "Vui lòng chọn trạng thái hiển thị.")
     private ProductStatus status = ProductStatus.ACTIVE;

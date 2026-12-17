@@ -152,13 +152,31 @@
                         </div>
                         <div class="col-sm-6">  
                             <label class="form-label" for="frameMaterial">Chất liệu khung</label>
-                                                 <input class="form-control" id="frameMaterial" th:field="*{frameMaterial}" maxlength="150" data-quick="frame"
-                                   placeholder="Graphite + Namd">
+                                                                            <select class="form-select" id="frameMaterial" th:field="*{frameMaterialId}"
+                                    th:classappend="${#fields.hasErrors('frameMaterialId')} ? 'is-invalid'"
+                                    th:aria-invalid="${#fields.hasErrors('frameMaterialId')}">
+                                <option value="">-- Không rõ --</option>
+                                <option th:each="m : ${frameMaterials}" th:value="${m.id}" th:text="${m.name}">
+                                    Chất liệu
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('frameMaterialId')}"
+                                 th:errors="*{frameMaterialId}">Chất liệu không hợp lệ</div>
+                      
                         </div>
-                        <div class="col-12">
-                            <label class="form-label" for="shaftMaterial">Chất liệu thân vợt</label>
-                                                      <input class="form-control" id="shaftMaterial" th:field="*{shaftMaterial}" maxlength="150" data-quick="shaft"
-                                   placeholder="Graphite siêu bền">
+                                               <div class="col-12">
+                            <label class="form-label" for="shaftMaterialId">Chất liệu thân vợt</label>
+                            <select class="form-select" id="shaftMaterialId" th:field="*{shaftMaterialId}"
+                                    th:classappend="${#fields.hasErrors('shaftMaterialId')} ? 'is-invalid'"
+                                    th:aria-invalid="${#fields.hasErrors('shaftMaterialId')}">
+                                <option value="">-- Không rõ --</option>
+                                <option th:each="m : ${shaftMaterials}" th:value="${m.id}" th:text="${m.name}">
+                                    Chất liệu
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('shaftMaterialId')}"
+                                 th:errors="*{shaftMaterialId}">Chất liệu không hợp lệ</div>
+                        
                         </div>
                     </div>
                     <div class="form-actions">

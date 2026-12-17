@@ -5,10 +5,16 @@ import com.example.demo.catalog.dto.BrandRow;
 import com.example.demo.catalog.dto.CatalogUsageRow;
 import com.example.demo.catalog.dto.CategoryForm;
 import com.example.demo.catalog.dto.CategoryRow;
+import com.example.demo.catalog.dto.FrameMaterialForm;
+import com.example.demo.catalog.dto.FrameMaterialRow;
+import com.example.demo.catalog.dto.ShaftMaterialForm;
+import com.example.demo.catalog.dto.ShaftMaterialRow;
 import com.example.demo.catalog.dto.WeightClassForm;
 import com.example.demo.catalog.dto.WeightClassRow;
 import com.example.demo.catalog.entity.Brand;
 import com.example.demo.catalog.entity.Category;
+import com.example.demo.catalog.entity.FrameMaterial;
+import com.example.demo.catalog.entity.ShaftMaterial;
 import com.example.demo.catalog.entity.WeightClass;
 import com.example.demo.common.exception.BusinessException;
 import com.example.demo.common.exception.NotFoundException;
@@ -16,6 +22,8 @@ import com.example.demo.catalog.repository.BrandRepository;
 import com.example.demo.catalog.repository.CategoryRepository;
 import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
+import com.example.demo.catalog.repository.FrameMaterialRepository;
+import com.example.demo.catalog.repository.ShaftMaterialRepository;
 import com.example.demo.catalog.repository.WeightClassRepository;
 import java.util.HashMap;
 import java.util.List;
@@ -48,7 +56,8 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
     private final FileStorageService fileStorageService;
     private final WeightClassRepository weightClassRepository;
     private final ProductVariantRepository productVariantRepository;
-
+    private final ShaftMaterialRepository shaftMaterialRepository;
+    private final FrameMaterialRepository frameMaterialRepository;
     // ==================== HÃNG SẢN XUẤT ====================
 
     @Override
@@ -261,7 +270,168 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
         return weightClassRepository.save(weight);
     }
 
+    // ==================== CHẤT LIỆU THÂN VỢT ====================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ShaftMaterialRow> searchShaftMaterials(String keyword) {
+        Map<Integer, Long> usage = productRepository.countActiveProductsByShaftMaterial().stream()
+                .collect(Collectors.toMap(CatalogUsageRow::id, CatalogUsageRow::total));
+        return shaftMaterialRepository.search(normalizeKeyword(keyword)).stream()
+                .map(material -> new ShaftMaterialRow(material, usage.getOrDefault(material.getId(), 0L)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ShaftMaterial requireShaftMaterial(Integer id) {
+        return shaftMaterialRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chất liệu thân vợt cần xử lý."));
+    }
+
+    @Override
+    @Transactional
+    public ShaftMaterial createShaftMaterial(ShaftMaterialForm form) {
+        String name = requireShaftMaterialName(form.getName());
+        if (shaftMaterialRepository.existsByNameIgnoreCaseAndDeletedFalse(name)) {
+            throw new BusinessException("Chất liệu \"" + name + "\" đã tồn tại, bạn đặt tên khác nhé.");
+        }
+        ShaftMaterial material = new ShaftMaterial();
+        material.setDeleted(false);
+        material.setName(name);
+        applyShaftMaterialForm(material, form);
+        return shaftMaterialRepository.save(material);
+    }
+
+    @Override
+    @Transactional
+    public ShaftMaterial updateShaftMaterial(Integer id, ShaftMaterialForm form) {
+        ShaftMaterial material = requireShaftMaterial(id);
+        String name = requireShaftMaterialName(form.getName());
+        if (shaftMaterialRepository.existsByNameIgnoreCaseAndDeletedFalseAndIdNot(name, id)) {
+            throw new BusinessException("Chất liệu \"" + name + "\" đã bị dùng bởi một mục khác.");
+        }
+        boolean renamed = !name.equalsIgnoreCase(material.getName());
+        material.setName(name);
+        applyShaftMaterialForm(material, form);
+        ShaftMaterial saved = shaftMaterialRepository.save(material);
+        if (renamed) {
+            // products.shaft_material là bản sao tên ⇒ phải cập nhật theo, nếu không
+            // trang so sánh / chi tiết vẫn hiện tên cũ sau khi đổi tên ở danh mục.
+            productRepository.syncShaftMaterialName(id, name);
+        }
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public ShaftMaterial deleteShaftMaterial(Integer id) {
+        ShaftMaterial material = requireShaftMaterial(id);
+        long usedBy = productRepository.countByShaftMaterialCatalogIdAndDeletedFalse(id);
+        if (usedBy > 0) {
+            throw new BusinessException("Chất liệu \"" + material.getName() + "\" đang được " + usedBy
+                    + " sản phẩm sử dụng nên chưa thể xoá. Bạn hãy chuyển các sản phẩm sang chất liệu khác trước.");
+        }
+        material.setDeleted(true);
+        return shaftMaterialRepository.save(material);
+    }
+
+    // ==================== CHẤT LIỆU KHUNG VỢT ====================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FrameMaterialRow> searchFrameMaterials(String keyword) {
+        Map<Integer, Long> usage = productRepository.countActiveProductsByFrameMaterial().stream()
+                .collect(Collectors.toMap(CatalogUsageRow::id, CatalogUsageRow::total));
+        return frameMaterialRepository.search(normalizeKeyword(keyword)).stream()
+                .map(material -> new FrameMaterialRow(material, usage.getOrDefault(material.getId(), 0L)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FrameMaterial requireFrameMaterial(Integer id) {
+        return frameMaterialRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chất liệu khung cần xử lý."));
+    }
+
+    @Override
+    @Transactional
+    public FrameMaterial createFrameMaterial(FrameMaterialForm form) {
+        String name = requireMaterialName(form.getName(), "khung");
+        if (frameMaterialRepository.existsByNameIgnoreCaseAndDeletedFalse(name)) {
+            throw new BusinessException("Chất liệu khung \"" + name + "\" đã tồn tại, bạn đặt tên khác nhé.");
+        }
+        FrameMaterial material = new FrameMaterial();
+        material.setDeleted(false);
+        material.setName(name);
+        material.setDescription(trimToNull(form.getDescription()));
+        material.setSortOrder(form.getSortOrder() == null ? 0 : Math.max(0, form.getSortOrder()));
+        return frameMaterialRepository.save(material);
+    }
+
+    @Override
+    @Transactional
+    public FrameMaterial updateFrameMaterial(Integer id, FrameMaterialForm form) {
+        FrameMaterial material = requireFrameMaterial(id);
+        String name = requireMaterialName(form.getName(), "khung");
+        if (frameMaterialRepository.existsByNameIgnoreCaseAndDeletedFalseAndIdNot(name, id)) {
+            throw new BusinessException("Chất liệu khung \"" + name + "\" đã bị dùng bởi một mục khác.");
+        }
+        boolean renamed = !name.equalsIgnoreCase(material.getName());
+        material.setName(name);
+        material.setDescription(trimToNull(form.getDescription()));
+        material.setSortOrder(form.getSortOrder() == null ? 0 : Math.max(0, form.getSortOrder()));
+        FrameMaterial saved = frameMaterialRepository.save(material);
+        if (renamed) {
+            productRepository.syncFrameMaterialName(id, name);
+        }
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public FrameMaterial deleteFrameMaterial(Integer id) {
+        FrameMaterial material = requireFrameMaterial(id);
+        long usedBy = productRepository.countByFrameMaterialCatalogIdAndDeletedFalse(id);
+        if (usedBy > 0) {
+            throw new BusinessException("Chất liệu khung \"" + material.getName() + "\" đang được " + usedBy
+                    + " sản phẩm sử dụng nên chưa thể xoá. Bạn hãy chuyển các sản phẩm sang chất liệu khác trước.");
+        }
+        material.setDeleted(true);
+        return frameMaterialRepository.save(material);
+    }
+
     // ==================== HÀM NỘI BỘ ====================
+
+    /** Tên chất liệu (khung / thân): bỏ khoảng trắng thừa, 1–150 ký tự. */
+    private String requireMaterialName(String rawName, String part) {
+        String name = rawName == null ? "" : rawName.trim().replaceAll("\\s+", " ");
+        if (name.isEmpty()) {
+            throw new BusinessException("Vui lòng nhập tên chất liệu " + part + ".");
+        }
+        if (name.length() > 150) {
+            throw new BusinessException("Tên chất liệu tối đa 150 ký tự.");
+        }
+        return name;
+    }
+
+    /** Tên chất liệu: bỏ khoảng trắng thừa, 1–150 ký tự (khớp CK_shaft_materials_name). */
+    private String requireShaftMaterialName(String rawName) {
+        String name = rawName == null ? "" : rawName.trim().replaceAll("\\s+", " ");
+        if (name.isEmpty()) {
+            throw new BusinessException("Vui lòng nhập tên chất liệu thân vợt.");
+        }
+        if (name.length() > 150) {
+            throw new BusinessException("Tên chất liệu tối đa 150 ký tự.");
+        }
+        return name;
+    }
+
+    private void applyShaftMaterialForm(ShaftMaterial material, ShaftMaterialForm form) {
+        material.setDescription(trimToNull(form.getDescription()));
+        material.setSortOrder(form.getSortOrder() == null ? 0 : Math.max(0, form.getSortOrder()));
+    }
 
     /** Mã cân nặng: bỏ khoảng trắng, viết hoa ("3u" ⇒ "3U"), chỉ chữ + số, tối đa 10 ký tự. */
     private String requireWeightCode(String rawCode) {

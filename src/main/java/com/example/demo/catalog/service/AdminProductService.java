@@ -7,13 +7,10 @@ import com.example.demo.catalog.dto.ProductSaleForm;
 import com.example.demo.catalog.dto.ProductSaleResult;
 import com.example.demo.catalog.dto.VariantBulkForm;
 import com.example.demo.catalog.dto.VariantForm;
-import com.example.demo.catalog.entity.Brand;
-import com.example.demo.catalog.entity.Category;
-import com.example.demo.catalog.entity.Product;
-import com.example.demo.catalog.entity.ProductImage;
-import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.catalog.entity.WeightClass;
+import com.example.demo.catalog.entity.*;
 import com.example.demo.catalog.enums.ProductStatus;
+import com.example.demo.catalog.entity.FrameMaterial;
+import com.example.demo.catalog.entity.ShaftMaterial;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,6 +34,11 @@ public interface AdminProductService {
 
     List<Category> categories();
 
+    /** Danh mục chất liệu thân vợt cho ô chọn ở form sản phẩm. */
+    List<ShaftMaterial> shaftMaterials();
+
+    /** Danh mục chất liệu khung vợt cho ô chọn ở form sản phẩm. */
+    List<FrameMaterial> frameMaterials();
     /**
      * Các mức cân nặng cho ô chọn của form biến thể (đang hoạt động, theo thứ tự hiển thị).
      * Nếu biến thể đang sửa dùng một mã đã bị xoá mềm thì vẫn kèm mã đó để không mất giá trị hiện tại.

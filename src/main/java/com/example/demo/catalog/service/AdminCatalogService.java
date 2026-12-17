@@ -1,14 +1,8 @@
 package com.example.demo.catalog.service;
 
-import com.example.demo.catalog.dto.BrandForm;
-import com.example.demo.catalog.dto.BrandRow;
-import com.example.demo.catalog.dto.CategoryForm;
-import com.example.demo.catalog.dto.CategoryRow;
-import com.example.demo.catalog.dto.WeightClassForm;
-import com.example.demo.catalog.dto.WeightClassRow;
-import com.example.demo.catalog.entity.Brand;
-import com.example.demo.catalog.entity.Category;
-import com.example.demo.catalog.entity.WeightClass;
+import com.example.demo.catalog.dto.*;
+import com.example.demo.catalog.entity.*;
+
 import java.util.List;
 
 /**
@@ -56,4 +50,31 @@ public interface AdminCatalogService {
 
     /** Xoá mềm; chặn khi còn biến thể của sản phẩm đang bán/ẩn dùng mã này. */
     WeightClass deleteWeightClass(Integer id);
+
+    // ---------- Chất liệu thân vợt (bảng shaft_materials) ----------
+
+    List<ShaftMaterialRow> searchShaftMaterials(String keyword);
+
+    ShaftMaterial requireShaftMaterial(Integer id);
+
+    ShaftMaterial createShaftMaterial(ShaftMaterialForm form);
+
+    /** Sửa; đổi tên thì cập nhật luôn bản sao tên trên các sản phẩm đang dùng. */
+    ShaftMaterial updateShaftMaterial(Integer id, ShaftMaterialForm form);
+
+    /** Xoá mềm; chặn khi còn sản phẩm chưa xoá mềm dùng chất liệu này. */
+    ShaftMaterial deleteShaftMaterial(Integer id);
+
+    // ---------- Chất liệu khung vợt (bảng frame_materials) ----------
+
+    List<FrameMaterialRow> searchFrameMaterials(String keyword);
+
+    FrameMaterial requireFrameMaterial(Integer id);
+
+    FrameMaterial createFrameMaterial(FrameMaterialForm form);
+
+    /** Sửa; đổi tên thì cập nhật luôn bản sao tên trên các sản phẩm đang dùng. */
+    FrameMaterial updateFrameMaterial(Integer id, FrameMaterialForm form);
+
+    FrameMaterial deleteFrameMaterial(Integer id);
 }

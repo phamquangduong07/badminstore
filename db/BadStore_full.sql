@@ -50,7 +50,7 @@ CREATE TABLE users (
     status        VARCHAR(20)   NOT NULL CONSTRAINT DF_users_status DEFAULT 'ACTIVE',
     created_at    DATETIME2     NOT NULL CONSTRAINT DF_users_created DEFAULT SYSDATETIME(),
     updated_at    DATETIME2     NOT NULL CONSTRAINT DF_users_updated DEFAULT SYSDATETIME(),
-    CONSTRAINT CK_users_role   CHECK (role IN ('ADMIN','CUSTOMER')),
+        CONSTRAINT CK_users_role   CHECK (role IN ('ADMIN','STAFF','CUSTOMER')),
     CONSTRAINT CK_users_status CHECK (status IN ('ACTIVE','INACTIVE','LOCKED'))
 );
 GO
@@ -111,6 +111,39 @@ GO
 CREATE UNIQUE INDEX UX_categories_name ON categories(name) WHERE is_deleted = 0;
 GO
 
+/* Chất liệu thân vợt – quản lý ở /admin/chat-lieu-than. products.shaft_material_id trỏ tới đây.
+   Cột chữ products.shaft_material được giữ làm bản sao tên để trang so sánh/chi tiết đọc như cũ. */
+CREATE TABLE shaft_materials (
+    id          INT IDENTITY(1,1) PRIMARY KEY,
+    name        NVARCHAR(150) NOT NULL,
+    description NVARCHAR(500) NULL,
+    sort_order  INT           NOT NULL CONSTRAINT DF_shaft_materials_sort    DEFAULT 0,
+    is_deleted  BIT           NOT NULL CONSTRAINT DF_shaft_materials_deleted DEFAULT 0,
+    created_at  DATETIME2     NOT NULL CONSTRAINT DF_shaft_materials_created DEFAULT SYSDATETIME(),
+    updated_at  DATETIME2     NOT NULL CONSTRAINT DF_shaft_materials_updated DEFAULT SYSDATETIME(),
+    CONSTRAINT CK_shaft_materials_sort CHECK (sort_order >= 0),
+    CONSTRAINT CK_shaft_materials_name CHECK (LEN(LTRIM(RTRIM(name))) BETWEEN 1 AND 150)
+);
+GO
+CREATE UNIQUE INDEX UX_shaft_materials_name ON shaft_materials(name) WHERE is_deleted = 0;
+GO
+
+/* Chất liệu KHUNG vợt – quản lý ở /admin/chat-lieu-khung. Cùng khuôn shaft_materials. */
+CREATE TABLE frame_materials (
+    id          INT IDENTITY(1,1) PRIMARY KEY,
+    name        NVARCHAR(150) NOT NULL,
+    description NVARCHAR(500) NULL,
+    sort_order  INT           NOT NULL CONSTRAINT DF_frame_materials_sort    DEFAULT 0,
+    is_deleted  BIT           NOT NULL CONSTRAINT DF_frame_materials_deleted DEFAULT 0,
+    created_at  DATETIME2     NOT NULL CONSTRAINT DF_frame_materials_created DEFAULT SYSDATETIME(),
+    updated_at  DATETIME2     NOT NULL CONSTRAINT DF_frame_materials_updated DEFAULT SYSDATETIME(),
+    CONSTRAINT CK_frame_materials_sort CHECK (sort_order >= 0),
+    CONSTRAINT CK_frame_materials_name CHECK (LEN(LTRIM(RTRIM(name))) BETWEEN 1 AND 150)
+);
+GO
+CREATE UNIQUE INDEX UX_frame_materials_name ON frame_materials(name) WHERE is_deleted = 0;
+GO
+
 /* Thông số chung của một mẫu vợt. Các cột dạng số/enum này cũng là dữ liệu để
    làm chức năng "so sánh sản phẩm" (mức Khá) mà không cần thêm bảng. */
 CREATE TABLE products (
@@ -126,8 +159,10 @@ CREATE TABLE products (
     balance_type      VARCHAR(20)   NULL,            -- HEAD_HEAVY / EVEN / HEAD_LIGHT
     shaft_flexibility VARCHAR(20)   NULL,            -- SOFT / MEDIUM / STIFF / EXTRA_STIFF
     max_tension_kg    DECIMAL(4,1)  NULL,            -- Mức căng dây tối đa
-    frame_material    NVARCHAR(150) NULL,
-    shaft_material    NVARCHAR(150) NULL,
+            frame_material    NVARCHAR(150) NULL,            -- bản sao tên danh mục khung
+            frame_material_id INT           NULL,            -- danh mục chất liệu khung vợt
+        shaft_material    NVARCHAR(150) NULL,            -- bản sao tên danh mục, giữ cho trang so sánh/chi tiết
+        shaft_material_id INT           NULL,            -- danh mục chất liệu thân vợt
 
     status            VARCHAR(20)   NOT NULL CONSTRAINT DF_products_status DEFAULT 'ACTIVE',
     is_deleted        BIT           NOT NULL CONSTRAINT DF_products_deleted DEFAULT 0,
@@ -135,7 +170,9 @@ CREATE TABLE products (
     updated_at        DATETIME2     NOT NULL CONSTRAINT DF_products_updated DEFAULT SYSDATETIME(),
 
     CONSTRAINT FK_products_brand    FOREIGN KEY (brand_id)    REFERENCES brands(id),
-    CONSTRAINT FK_products_category FOREIGN KEY (category_id) REFERENCES categories(id),
+        CONSTRAINT FK_products_category FOREIGN KEY (category_id) REFERENCES categories(id),
+           CONSTRAINT FK_products_shaft_material FOREIGN KEY (shaft_material_id) REFERENCES shaft_materials(id),
+           CONSTRAINT FK_products_frame_material FOREIGN KEY (frame_material_id) REFERENCES frame_materials(id),
     CONSTRAINT CK_products_length   CHECK (length_mm IS NULL OR length_mm > 0),
     CONSTRAINT CK_products_balance  CHECK (balance_point_mm IS NULL OR balance_point_mm > 0),
     CONSTRAINT CK_products_tension  CHECK (max_tension_kg IS NULL OR max_tension_kg > 0),
@@ -149,6 +186,8 @@ GO
 CREATE UNIQUE INDEX UX_products_code ON products(product_code) WHERE is_deleted = 0;
 CREATE INDEX IX_products_brand    ON products(brand_id);
 CREATE INDEX IX_products_category ON products(category_id);
+CREATE INDEX IX_products_shaft_material ON products(shaft_material_id);
+CREATE INDEX IX_products_frame_material ON products(frame_material_id);
 GO
 
 /* Cân nặng (trọng lượng) vợt – quản lý ở /admin/can-nang. code là giá trị lưu ở product_variants.weight_class.
@@ -1171,7 +1210,7 @@ VALUES
      'FIXED', 50000, 500000, NULL, 100, 0, DATEADD(DAY, -30, SYSDATETIME()), DATEADD(DAY, 30, SYSDATETIME()), 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
     ('BADMINTON10', N'Giảm 10% cho đơn từ 1 triệu', N'Giảm tối đa 200.000 ₫ cho đơn hàng từ 1.000.000 ₫.',
      'PERCENT', 10, 1000000, 200000, 80, 0, DATEADD(DAY, -30, SYSDATETIME()), DATEADD(DAY, 30, SYSDATETIME()), 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    ('FREESHIP30', N'Miễn phí vận chuyển 30.000 ₫', N'Giảm trực tiếp 30.000 ₫ cho đơn từ 300.000 ₫.',
+        ('FREESHIP30', N'Giảm 30.000 ₫ cho đơn từ 300.000 ₫', N'Giảm trực tiếp 30.000 ₫ cho đơn từ 300.000 ₫.',
      'FIXED', 30000, 300000, NULL, 150, 0, DATEADD(DAY, -30, SYSDATETIME()), DATEADD(DAY, 30, SYSDATETIME()), 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
     ('VIP15', N'Ưu đãi VIP giảm 15%', N'Dành cho đơn hàng từ 2.000.000 ₫, giảm tối đa 300.000 ₫.',
      'PERCENT', 15, 2000000, 300000, 30, 0, DATEADD(DAY, -30, SYSDATETIME()), DATEADD(DAY, 30, SYSDATETIME()), 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
@@ -1336,12 +1375,14 @@ BEGIN
     JOIN product_variants v ON v.sku = l.sku
     WHERE l.n = @n;
 
-    SET @shipping = CASE
-        WHEN @source = 'MANUAL' OR @subtotal >= 5000000 THEN 0
-        WHEN @n % 5 = 0 THEN 37000
-        WHEN @n % 7 = 0 THEN 42000
-        ELSE 30000
-    END;
+        /* KHÔNG còn miễn phí theo ngưỡng giá trị đơn – khớp rule mới của app.
+           Chỉ đơn MANUAL (khách nhận tại quầy) mới có phí giao = 0. */
+        SET @shipping = CASE
+            WHEN @source = 'MANUAL' THEN 0
+            WHEN @n % 5 = 0 THEN 37000
+            WHEN @n % 7 = 0 THEN 42000
+            ELSE 30000
+        END;
 
     IF @voucherCode IS NOT NULL AND @status NOT IN ('CANCELLED', 'RETURNED')
     BEGIN
@@ -1586,6 +1627,63 @@ BEGIN CATCH
     THROW;
 END CATCH;
 END
+GO
+
+/* ==========================================================================================
+   PHẦN 7 – LIÊN KẾT CHẤT LIỆU THÂN VỢT
+   Các INSERT ở PHẦN 3/4 chỉ ghi cột chữ shaft_material, không ghi shaft_material_id.
+   Khối này sinh danh mục từ chính các giá trị đó rồi liên kết, để cài mới KHÔNG cần
+   chạy thêm migration_staff_shaft_material.sql. An toàn khi chạy lại.
+   ========================================================================================== */
+USE BadminStore;
+GO
+SET XACT_ABORT ON;
+GO
+BEGIN TRAN;
+
+INSERT INTO dbo.shaft_materials (name, description, sort_order, is_deleted, created_at, updated_at)
+SELECT DISTINCT LTRIM(RTRIM(p.shaft_material)), NULL, 0, 0, SYSDATETIME(), SYSDATETIME()
+FROM dbo.products p
+WHERE p.shaft_material IS NOT NULL
+  AND LTRIM(RTRIM(p.shaft_material)) <> ''
+  AND NOT EXISTS (SELECT 1 FROM dbo.shaft_materials s
+                  WHERE s.name = LTRIM(RTRIM(p.shaft_material)));
+
+UPDATE p
+SET p.shaft_material_id = s.id,
+    p.updated_at = SYSDATETIME()
+FROM dbo.products p
+JOIN dbo.shaft_materials s ON s.name = LTRIM(RTRIM(p.shaft_material))
+WHERE p.shaft_material_id IS NULL
+  AND p.shaft_material IS NOT NULL
+  AND LTRIM(RTRIM(p.shaft_material)) <> '';
+
+INSERT INTO dbo.frame_materials (name, description, sort_order, is_deleted, created_at, updated_at)
+SELECT DISTINCT LTRIM(RTRIM(p.frame_material)), NULL, 0, 0, SYSDATETIME(), SYSDATETIME()
+FROM dbo.products p
+WHERE p.frame_material IS NOT NULL
+  AND LTRIM(RTRIM(p.frame_material)) <> ''
+  AND NOT EXISTS (SELECT 1 FROM dbo.frame_materials f
+                  WHERE f.name = LTRIM(RTRIM(p.frame_material)));
+
+UPDATE p
+SET p.frame_material_id = f.id,
+    p.updated_at = SYSDATETIME()
+FROM dbo.products p
+JOIN dbo.frame_materials f ON f.name = LTRIM(RTRIM(p.frame_material))
+WHERE p.frame_material_id IS NULL
+  AND p.frame_material IS NOT NULL
+  AND LTRIM(RTRIM(p.frame_material)) <> '';
+
+COMMIT;
+GO
+SELECT (SELECT COUNT(*) FROM dbo.frame_materials)                              AS frame_materials,
+       (SELECT COUNT(*) FROM dbo.products WHERE frame_material_id IS NOT NULL) AS frame_linked,
+       (SELECT COUNT(*) FROM dbo.shaft_materials)                              AS shaft_materials,
+       (SELECT COUNT(*) FROM dbo.products WHERE shaft_material_id IS NOT NULL) AS products_linked,
+       (SELECT COUNT(*) FROM dbo.products
+        WHERE shaft_material_id IS NULL AND shaft_material IS NOT NULL
+          AND LTRIM(RTRIM(shaft_material)) <> '')                              AS products_NOT_linked;
 GO
 
 /* ============================ PHỤ LỤC. GHI CHÚ KHI CODE ============================ */

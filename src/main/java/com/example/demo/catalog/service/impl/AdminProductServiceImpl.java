@@ -20,6 +20,8 @@ import com.example.demo.order.repository.OrderItemRepository;
 import com.example.demo.catalog.repository.ProductImageRepository;
 import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
+import com.example.demo.catalog.repository.FrameMaterialRepository;
+import com.example.demo.catalog.repository.ShaftMaterialRepository;
 import com.example.demo.common.util.ColorNames;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -72,6 +74,8 @@ public class AdminProductServiceImpl implements AdminProductService {
     private final CartItemRepository cartItemRepository;
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
+    private final ShaftMaterialRepository shaftMaterialRepository;
+    private final FrameMaterialRepository frameMaterialRepository;
     private final FileStorageService fileStorageService;
 
     // ==================== SẢN PHẨM ====================
@@ -114,6 +118,18 @@ public class AdminProductServiceImpl implements AdminProductService {
     @Transactional(readOnly = true)
     public List<Category> categories() {
         return categoryRepository.findByDeletedFalseOrderByNameAsc();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ShaftMaterial> shaftMaterials() {
+        return shaftMaterialRepository.findByDeletedFalseOrderBySortOrderAscNameAsc();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FrameMaterial> frameMaterials() {
+        return frameMaterialRepository.findByDeletedFalseOrderBySortOrderAscNameAsc();
     }
 
     @Override
@@ -613,8 +629,20 @@ public class AdminProductServiceImpl implements AdminProductService {
         product.setBalanceType(form.getBalanceType());
         product.setShaftFlexibility(form.getShaftFlexibility());
         product.setMaxTensionKg(form.getMaxTensionKg());
-        product.setFrameMaterial(trimToNull(form.getFrameMaterial()));
-        product.setShaftMaterial(trimToNull(form.getShaftMaterial()));
+        FrameMaterial frameMaterial = form.getFrameMaterialId() == null ? null
+                : frameMaterialRepository.findByIdAndDeletedFalse(form.getFrameMaterialId())
+                .orElseThrow(() -> new BusinessException(
+                        "Chất liệu khung không tồn tại hoặc đã bị xoá. Bạn chọn lại giúp nhé."));
+        product.setFrameMaterialCatalog(frameMaterial);
+        product.setFrameMaterial(frameMaterial == null ? null : frameMaterial.getName());
+        // Chọn từ danh mục: id là nguồn sự thật, cột chữ là bản sao tên để trang
+        // so sánh / chi tiết / giỏ hàng đọc như cũ (không phải sửa các trang đó).
+        ShaftMaterial shaftMaterial = form.getShaftMaterialId() == null ? null
+                : shaftMaterialRepository.findByIdAndDeletedFalse(form.getShaftMaterialId())
+                .orElseThrow(() -> new BusinessException(
+                        "Chất liệu thân vợt không tồn tại hoặc đã bị xoá. Bạn chọn lại giúp nhé."));
+        product.setShaftMaterialCatalog(shaftMaterial);
+        product.setShaftMaterial(shaftMaterial == null ? null : shaftMaterial.getName());
         product.setStatus(form.getStatus() == null ? ProductStatus.ACTIVE : form.getStatus());
     }
 
