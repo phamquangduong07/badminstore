@@ -1,5 +1,6 @@
 package com.example.demo.order.repository;
 
+import com.example.demo.admin.dto.PaymentCountRow;
 import com.example.demo.admin.dto.RevenueRow;
 import com.example.demo.admin.dto.StatusCountRow;
 import com.example.demo.admin.dto.TopProductRow;
@@ -156,6 +157,20 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             group by o.orderStatus
             """)
     List<StatusCountRow> countByStatusGrouped();
+
+    /**
+     * Cơ cấu thanh toán: số đơn theo phương thức, bằng 1 câu truy vấn.
+     * Bỏ đơn ĐÃ HUỶ cho khớp quy ước "số đơn" của dashboard; đơn hoàn trả vẫn tính
+     * vì tiền đã từng thu. Đơn chưa có bản ghi payment bị loại để không tạo nhãn null.
+     */
+    @Query("""
+            select new com.example.demo.admin.dto.PaymentCountRow(o.payment.paymentMethod, count(o))
+            from Order o
+            where o.payment is not null
+              and o.orderStatus <> com.example.demo.order.enums.OrderStatus.CANCELLED
+            group by o.payment.paymentMethod
+            """)
+    List<PaymentCountRow> countByPaymentMethodGrouped();
 
     /**
      * Số đơn và tổng tiền đã mua của từng khách trong một trang quản lý người dùng.

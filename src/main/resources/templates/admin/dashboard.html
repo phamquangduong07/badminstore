@@ -147,6 +147,106 @@
         </div>
     </div>
 
+        <!-- ===== Ba biểu đồ bổ sung ===== -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-5">
+            <div class="card-soft h-100">
+                <div class="card-header">
+                    <i class="bi bi-trophy text-primary" aria-hidden="true"></i> Top 5 sản phẩm đã bán
+                </div>
+                <div class="card-body">
+                    <div class="chart-box">
+                        <canvas id="topProductChart" role="img"
+                                aria-label="Biểu đồ thanh ngang số lượng đã bán của 5 sản phẩm dẫn đầu">
+                            Biểu đồ top 5 sản phẩm đã bán (cần JavaScript để hiển thị).
+                        </canvas>
+                    </div>
+                    <p class="text-muted small mb-0" data-chart-empty="topProductChart" hidden>
+                        Chưa có sản phẩm nào được bán (đơn từ trạng thái “Đã xác nhận” trở lên).
+                    </p>
+                    <div class="visually-hidden">
+                        <table>
+                            <caption>Số lượng đã bán của 5 sản phẩm dẫn đầu</caption>
+                            <thead>
+                            <tr><th scope="col">Sản phẩm</th><th scope="col">Đã bán</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="label, iter : ${charts.topProductLabels}">
+                                <th scope="row" th:text="${label}">Tên vợt</th>
+                                <td th:text="${charts.topProductValues[iter.index]}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card-soft h-100">
+                <div class="card-header">
+                    <i class="bi bi-credit-card text-primary" aria-hidden="true"></i> Cơ cấu thanh toán
+                </div>
+                <div class="card-body">
+                    <div class="chart-box">
+                        <canvas id="paymentChart" role="img"
+                                aria-label="Biểu đồ tròn tỉ lệ đơn hàng theo phương thức thanh toán">
+                            Biểu đồ cơ cấu thanh toán (cần JavaScript để hiển thị).
+                        </canvas>
+                    </div>
+                    <p class="text-muted small mb-0" data-chart-empty="paymentChart" hidden>
+                        Chưa có đơn nào để thống kê phương thức thanh toán.
+                    </p>
+                    <div class="visually-hidden">
+                        <table>
+                            <caption>Số đơn theo phương thức thanh toán</caption>
+                            <thead>
+                            <tr><th scope="col">Phương thức</th><th scope="col">Số đơn</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="label, iter : ${charts.paymentLabels}">
+                                <th scope="row" th:text="${label}">COD</th>
+                                <td th:text="${charts.paymentValues[iter.index]}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card-soft h-100">
+                <div class="card-header">
+                    <i class="bi bi-person-plus text-primary" aria-hidden="true"></i> Khách đăng ký mới theo tuần
+                </div>
+                <div class="card-body">
+                    <div class="chart-box">
+                        <canvas id="signupChart" role="img"
+                                aria-label="Biểu đồ cột số khách hàng đăng ký mới trong 8 tuần gần nhất">
+                            Biểu đồ khách đăng ký mới 8 tuần gần nhất (cần JavaScript để hiển thị).
+                        </canvas>
+                    </div>
+                    <p class="text-muted small mb-0" data-chart-empty="signupChart" hidden>
+                        Chưa có khách hàng nào đăng ký trong 8 tuần gần nhất.
+                    </p>
+                    <div class="visually-hidden">
+                        <table>
+                            <caption>Số khách đăng ký mới theo tuần (nhãn là ngày đầu tuần)</caption>
+                            <thead>
+                            <tr><th scope="col">Tuần bắt đầu</th><th scope="col">Khách mới</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="label, iter : ${charts.signupLabels}">
+                                <th scope="row" th:text="${label}">01/01</th>
+                                <td th:text="${charts.signupValues[iter.index]}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== Hai bảng phụ ===== -->
     <div class="row g-3">
         <div class="col-xl-7">
@@ -227,8 +327,13 @@
         const revenueValues = /*[[${stats.revenueValues}]]*/ [];
         const orderCounts = /*[[${stats.orderCountValues}]]*/ [];
         const statusLabels = /*[[${stats.statusLabels}]]*/ [];
-        const statusValues = /*[[${stats.statusValues}]]*/ [];
-
+                const statusValues = /*[[${stats.statusValues}]]*/ [];
+        const topLabels = /*[[${charts.topProductLabels}]]*/ [];
+        const topValues = /*[[${charts.topProductValues}]]*/ [];
+        const paymentLabels = /*[[${charts.paymentLabels}]]*/ [];
+        const paymentValues = /*[[${charts.paymentValues}]]*/ [];
+        const signupLabels = /*[[${charts.signupLabels}]]*/ [];
+        const signupValues = /*[[${charts.signupValues}]]*/ [];
         // Màu lấy từ biến CSS của theme.css để biểu đồ luôn khớp bảng màu thương hiệu
         const themeVars = getComputedStyle(document.documentElement);
         const cssVar = (name, fallback) => (themeVars.getPropertyValue(name) || '').trim() || fallback;
@@ -332,7 +437,120 @@
                         }
                     }
                 }
-            });
+                        });
+
+            /* Biểu đồ toàn 0 (CSDL mới, chưa có đơn giao / chưa có khách) thì hiện ghi chú
+               thay vì một khung trục trống trông như lỗi. */
+            function allZero(values) {
+                return !values.length || values.every((value) => Number(value) === 0);
+            }
+
+            function showEmptyInstead(canvasId, values) {
+                if (!allZero(values)) { return false; }
+                const canvas = document.getElementById(canvasId);
+                if (canvas) { canvas.classList.add('d-none'); }
+                const note = document.querySelector('[data-chart-empty="' + canvasId + '"]');
+                if (note) { note.hidden = false; }
+                return true;
+            }
+
+            // Top sản phẩm: thanh ngang để tên vợt dài vẫn đọc được.
+            // Nhãn trục rút gọn cho vừa khung, tooltip vẫn hiện tên đầy đủ.
+            if (!showEmptyInstead('topProductChart', topValues)) {
+                new Chart(document.getElementById('topProductChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: topLabels,
+                        datasets: [{
+                            label: 'Đã bán',
+                            data: topValues,
+                            backgroundColor: 'rgba(' + primaryRgb + ', .65)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: { precision: 0, maxTicksLimit: compactChart ? 4 : 6 }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: {
+                                    autoSkip: false,
+                                    callback: function (value) {
+                                        const label = this.getLabelForValue(value);
+                                        return label.length > 20 ? label.slice(0, 19) + '…' : label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Cơ cấu thanh toán: dùng lại dải màu trạng thái để cùng bảng màu thương hiệu.
+            if (!showEmptyInstead('paymentChart', paymentValues)) {
+                new Chart(document.getElementById('paymentChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: paymentLabels,
+                        datasets: [{
+                            data: paymentValues,
+                            backgroundColor: statusColors.slice(0, paymentLabels.length),
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 12, boxHeight: 12, font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Khách đăng ký mới theo tuần.
+            if (!showEmptyInstead('signupChart', signupValues)) {
+                new Chart(document.getElementById('signupChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: signupLabels,
+                        datasets: [{
+                            label: 'Khách đăng ký mới',
+                            data: signupValues,
+                            backgroundColor: 'rgba(' + primaryRgb + ', .45)',
+                            borderColor: 'rgba(' + primaryRgb + ', 1)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: compactChart ? 4 : 8 }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0, maxTicksLimit: compactChart ? 4 : 6 }
+                            }
+                        }
+                    }
+                });
+            }
         }
     </script>
 </th:block>

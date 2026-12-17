@@ -3,6 +3,7 @@ package com.example.demo.user.repository;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.enums.UserRole;
 import com.example.demo.user.enums.UserStatus;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -74,6 +75,19 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     /** Đếm ADMIN đang hoạt động – dùng để chặn thao tác làm mất quản trị viên cuối cùng. */
     long countByRoleAndStatus(UserRole role, UserStatus status);
+
+    /**
+     * Mốc tạo tài khoản CUSTOMER kể từ một thời điểm – Service gom theo tuần để vẽ biểu đồ.
+     * Không lọc theo status: tài khoản bị khoá sau này vẫn là một lượt đăng ký đã xảy ra.
+     * Chỉ CUSTOMER, khớp cách đếm totalCustomers trên thẻ số liệu.
+     */
+    @Query("""
+            select u.createdAt from User u
+            where u.role = com.example.demo.user.enums.UserRole.CUSTOMER
+              and u.createdAt >= :from
+            order by u.createdAt asc
+            """)
+    List<LocalDateTime> findCustomerCreatedAtSince(@Param("from") LocalDateTime from);
 
     /**
      * Bảng chọn khách ở POS: AND ba ô lọc, mỗi ô khớp CHỨA, ô null thì bỏ qua.

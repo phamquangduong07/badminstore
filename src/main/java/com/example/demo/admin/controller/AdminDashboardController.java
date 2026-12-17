@@ -25,6 +25,7 @@ public class AdminDashboardController {
     @GetMapping
     public String dashboard(Model model) {
         model.addAttribute("stats", dashboardService.load());
+        model.addAttribute("charts", dashboardService.loadCharts());
         model.addAttribute("adminMenu", "dashboard");
         return "admin/dashboard";
     }

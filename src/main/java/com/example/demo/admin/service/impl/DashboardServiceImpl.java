@@ -1,7 +1,10 @@
 package com.example.demo.admin.service.impl;
 
+import com.example.demo.admin.dto.DashboardChartsView;
 import com.example.demo.admin.dto.DashboardView;
+import com.example.demo.admin.dto.PaymentCountRow;
 import com.example.demo.admin.dto.RevenueRow;
+import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.admin.dto.StatusCountRow;
 import com.example.demo.admin.dto.TopProductRow;
 import com.example.demo.catalog.entity.ProductVariant;
@@ -14,9 +17,11 @@ import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
 import com.example.demo.user.repository.UserRepository;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +29,8 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.example.demo.admin.service.DashboardService;
 
 /**
@@ -138,4 +144,56 @@ public class DashboardServiceImpl implements DashboardService {
                 topProducts,
                 lowStockVariants);
     }
+
+    /**
+     * 3 biểu đồ bổ sung. Gom số liệu trong Java từ các dòng thô, cùng cách làm của load()
+     * nên không phụ thuộc hàm ngày của SQL Server.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public DashboardChartsView loadCharts() {
+        // 1. Top sản phẩm: dùng ĐÚNG truy vấn + giới hạn của bảng "bán chạy" bên dưới
+        //    nên biểu đồ và bảng không bao giờ lệch số.
+        List<TopProductRow> top = orderRepository.findTopProducts(SOLD_STATUSES,
+                PageRequest.of(0, TOP_PRODUCT_LIMIT));
+        List<String> topLabels = new ArrayList<>();
+        List<Long> topValues = new ArrayList<>();
+        for (TopProductRow row : top) {
+            topLabels.add(row.productName());
+            topValues.add(row.quantity() == null ? 0L : row.quantity());
+        }
+
+        // 2. Cơ cấu thanh toán: luôn hiện đủ 4 phương thức kể cả 0 để biểu đồ không nhảy màu.
+        Map<PaymentMethod, Long> byMethod = new HashMap<>();
+        for (PaymentCountRow row : orderRepository.countByPaymentMethodGrouped()) {
+            byMethod.put(row.paymentMethod(), row.total());
+        }
+        List<String> paymentLabels = new ArrayList<>();
+        List<Long> paymentValues = new ArrayList<>();
+        for (PaymentMethod method : PaymentMethod.values()) {
+            paymentLabels.add(method.getLabel());
+            paymentValues.add(byMethod.getOrDefault(method, 0L));
+        }
+
+        // 3. Khách đăng ký mới theo tuần: mốc là thứ Hai, tuần hiện tại tính đến hôm nay.
+        LocalDate today = LocalDate.now();
+        LocalDate thisMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate firstMonday = thisMonday.minusWeeks(CHART_WEEKS - 1L);
+        Map<LocalDate, Long> byWeek = new HashMap<>();
+        for (LocalDateTime createdAt : userRepository.findCustomerCreatedAtSince(firstMonday.atStartOfDay())) {
+            LocalDate monday = createdAt.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            byWeek.merge(monday, 1L, Long::sum);
+        }
+        List<String> signupLabels = new ArrayList<>();
+        List<Long> signupValues = new ArrayList<>();
+        for (int i = CHART_WEEKS - 1; i >= 0; i--) {
+            LocalDate monday = thisMonday.minusWeeks(i);
+            signupLabels.add(monday.format(LABEL_FORMAT));
+            signupValues.add(byWeek.getOrDefault(monday, 0L));
+        }
+
+        return new DashboardChartsView(topLabels, topValues, paymentLabels, paymentValues,
+                signupLabels, signupValues);
+    }
+
 }

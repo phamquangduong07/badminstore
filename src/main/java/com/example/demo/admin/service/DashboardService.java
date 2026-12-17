@@ -1,5 +1,6 @@
 package com.example.demo.admin.service;
 
+import com.example.demo.admin.dto.DashboardChartsView;
 import com.example.demo.admin.dto.DashboardView;
 
 /**
@@ -16,5 +17,14 @@ public interface DashboardService {
 
     public static final int LOW_STOCK_THRESHOLD = 5;
 
+    /** Số tuần trên biểu đồ khách đăng ký mới (tuần hiện tại tính đến hôm nay). */
+    public static final int CHART_WEEKS = 8;
+
     DashboardView load();
+
+    /**
+     * Dữ liệu 3 biểu đồ bổ sung. Tách khỏi load() để DashboardView – vốn còn feed
+     * ExcelReportService – không phải đổi chữ ký constructor.
+     */
+    DashboardChartsView loadCharts();
 }
