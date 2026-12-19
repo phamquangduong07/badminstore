@@ -4395,3 +4395,22 @@ html .order-detail-page .btn-outline-dark {
     --bs-btn-disabled-color: var(--bad-primary-text) !important;
     --bs-btn-disabled-border-color: var(--bad-primary-text) !important;
 }
+/* =========================================================================
+   Chuyển tài khoản đã đăng nhập trong phiên. Dùng dropdown Bootstrap đã được
+   theme; ở đây chỉ chỉnh hàng tài khoản cho đọc được cả sáng lẫn tối.
+   ========================================================================= */
+.account-switcher .dropdown-menu {
+    min-width: 19rem;
+    max-width: calc(100vw - 1.5rem);
+}
+.account-switcher .dropdown-item {
+    white-space: normal;
+    padding-block: .5rem;
+}
+.account-switcher .dropdown-item.disabled {
+    opacity: 1;
+    cursor: default;
+    background: rgba(var(--bs-primary-rgb), .08);
+}
+.account-switcher form { margin: 0; }
+.account-switcher .dropdown-item .badge { flex: 0 0 auto; }

@@ -29,7 +29,7 @@ public class GhnProperties {
 
     /**
      * KHÔNG gọi mạng: địa chỉ Tỉnh–Huyện–Xã lấy từ dữ liệu GHN lưu sẵn (đầy đủ 63 tỉnh/thành,
-     * xem {@link com.example.demo.shipping.service.GhnOfflineAddressData}), còn phí vận chuyển/vận đơn là số giả.
+     * xem GhnOfflineAddressData), còn phí vận chuyển/vận đơn là số giả.
      */
     private boolean mock = false;
 

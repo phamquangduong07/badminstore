@@ -6,6 +6,8 @@ import com.example.demo.order.dto.ManualOrderForm;
 import com.example.demo.order.entity.Order;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.user.entity.User;
+import com.example.demo.user.enums.UserRole;
+import com.example.demo.user.enums.UserStatus;
 import com.example.demo.voucher.entity.Voucher;
 import com.example.demo.payment.enums.PaymentMethod;
 import com.example.demo.catalog.enums.VariantStatus;
@@ -92,6 +94,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
             return CustomerLookupView.notFound();
         }
         return userRepository.findFirstByPhoneOrderByIdAsc(normalized)
+                .filter(this::isRetailCustomer)
                 .map(user -> new CustomerLookupView(true, user.getFullName(), user.getEmail(), user.getPhone()))
                 .orElseGet(CustomerLookupView::notFound);
     }
@@ -240,7 +243,8 @@ public class CounterSaleServiceImpl implements CounterSaleService {
     private User findCustomer(CounterSaleForm form) {
         String phone = firstNonBlank(form.getCustomerPhone(), form.getReceiverPhone());
         if (phone != null) {
-            Optional<User> byPhone = userRepository.findFirstByPhoneOrderByIdAsc(phone);
+            Optional<User> byPhone = userRepository.findFirstByPhoneOrderByIdAsc(phone)
+                    .filter(this::isRetailCustomer);
             if (byPhone.isPresent()) {
                 return byPhone.get();
             }
@@ -249,7 +253,16 @@ public class CounterSaleServiceImpl implements CounterSaleService {
         if (email == null) {
             return null;
         }
-        return userRepository.findByEmail(email).orElse(null);
+        return userRepository.findByEmail(email).filter(this::isRetailCustomer).orElse(null);
+    }
+
+    /**
+     * Chỉ gắn hoá đơn bán lẻ vào tài khoản KHÁCH đang hoạt động.
+     * Cùng luật với bảng chọn khách / gợi ý SĐT: trước đây đường tra đúng số
+     * không lọc nên tài khoản bị khoá hoặc ADMIN vẫn gắn được vào hoá đơn.
+     */
+    private boolean isRetailCustomer(User user) {
+        return user.getStatus() == UserStatus.ACTIVE && user.getRole() == UserRole.CUSTOMER;
     }
 
     private String resolveReceiverName(CounterSaleForm form, User customer) {

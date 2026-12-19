@@ -198,6 +198,19 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             """)
     List<TopProductRow> findTopProducts(@Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
 
+    /**
+     * Hàng đợi yêu cầu huỷ/hoàn cho nhân viên: dòng CHỜ xử lý lên trước, rồi mới tới dòng đã từ chối.
+     * Fetch join user vì open-in-view = false; không đụng items nên không cần nạp dòng hàng.
+     */
+    @Query(value = """
+            select o from Order o left join fetch o.user
+            where o.requestType is not null
+            order by case when o.requestRejectReason is null then 0 else 1 end asc,
+                     o.requestAt desc, o.id desc
+            """,
+            countQuery = "select count(o) from Order o where o.requestType is not null")
+    Page<Order> findRequests(Pageable pageable);
+
     /** Đơn đang giao có mã vận đơn GHN – job định kỳ dùng để đồng bộ trạng thái vận đơn. */
     List<Order> findByGhnOrderCodeNotNullAndOrderStatusIn(Collection<OrderStatus> statuses);
 }

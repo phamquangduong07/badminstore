@@ -65,9 +65,10 @@ public class OrderController {
                          @PathVariable("id") Integer id,
                          @RequestParam("reason") String reason,
                          RedirectAttributes redirectAttributes) {
-        orderService.cancelByCustomer(currentUser.getUserId(), id, reason);
-        redirectAttributes.addFlashAttribute("successMessage",
-                "Đã huỷ đơn hàng thành công. Nếu đơn đã trừ kho, hàng sẽ được trả lại ngay.");
+        boolean requested = orderService.cancelByCustomer(currentUser.getUserId(), id, reason);
+        redirectAttributes.addFlashAttribute("successMessage", requested
+                ? "Đã gửi yêu cầu huỷ đơn. Hàng đang trên đường giao nên nhân viên BadStore sẽ xem xét và phản hồi bạn."
+                : "Đã huỷ đơn hàng thành công. Nếu đơn đã trừ kho, hàng sẽ được trả lại ngay.");
         return "redirect:/don-hang/" + id;
     }
 
@@ -78,7 +79,7 @@ public class OrderController {
                                 RedirectAttributes redirectAttributes) {
         orderService.returnByCustomer(currentUser.getUserId(), id, reason);
         redirectAttributes.addFlashAttribute("successMessage",
-                "BadStore đã ghi nhận yêu cầu hoàn trả 100% cho đơn hàng này.");
+                "Đã gửi yêu cầu hoàn trả 100%. Nhân viên BadStore sẽ xem xét và phản hồi bạn trước khi hoàn tiền.");
         return "redirect:/don-hang/" + id;
     }
 

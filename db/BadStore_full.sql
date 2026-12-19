@@ -337,7 +337,12 @@ CREATE TABLE orders (
     -- 1 = kho đã bị trừ cho đơn này (chỉ khi CONFIRMED/SHIPPING/DELIVERED). Xem CK_orders_stock
     stock_deducted       BIT           NOT NULL CONSTRAINT DF_orders_stock DEFAULT 0,
     note                 NVARCHAR(500) NULL,
-    cancel_reason        NVARCHAR(500) NULL,         -- lý do hủy / hoàn trả
+        cancel_reason        NVARCHAR(500) NULL,         -- lý do hủy / hoàn trả ĐÃ thực hiện
+        -- Yêu cầu huỷ/hoàn của khách CHỜ nhân viên duyệt (khác cancel_reason ở trên)
+        request_type         VARCHAR(20)   NULL,
+        request_reason       NVARCHAR(500) NULL,
+        request_at           DATETIME2     NULL,
+        request_reject_reason NVARCHAR(500) NULL,
     ghn_order_code       VARCHAR(30)   NULL,         -- mã vận đơn GHN (nếu tạo đơn GHN)
 
     created_at           DATETIME2     NOT NULL CONSTRAINT DF_orders_created DEFAULT SYSDATETIME(),
@@ -347,7 +352,8 @@ CREATE TABLE orders (
     CONSTRAINT FK_orders_created_by FOREIGN KEY (created_by) REFERENCES users(id),
     CONSTRAINT FK_orders_addresses  FOREIGN KEY (address_id) REFERENCES user_addresses(id),
     CONSTRAINT FK_orders_vouchers   FOREIGN KEY (voucher_id) REFERENCES vouchers(id),
-    CONSTRAINT CK_orders_source    CHECK (order_source IN ('ONLINE','MANUAL')),
+        CONSTRAINT CK_orders_source    CHECK (order_source IN ('ONLINE','MANUAL')),
+        CONSTRAINT CK_orders_request_type CHECK (request_type IS NULL OR request_type IN ('CANCEL','RETURN')),
     -- Đơn ONLINE phải có tài khoản + địa chỉ giao; đơn MANUAL phải biết admin nào tạo
     CONSTRAINT CK_orders_online    CHECK (order_source <> 'ONLINE'
         OR (user_id IS NOT NULL AND shipping_address IS NOT NULL)),

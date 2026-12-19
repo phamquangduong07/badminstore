@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/admin}">
+<head>
+    <title>Yêu cầu huỷ / hoàn trả</title>
+</head>
+<body>
+
+<th:block layout:fragment="content">
+<div class="vglass">
+
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Yêu cầu huỷ / hoàn trả
+            </h1>
+            <p class="text-muted small mb-0">
+                Khách gửi yêu cầu với đơn đang giao hoặc đã giao. Duyệt = cộng lại kho, trả lượt voucher
+                và hoàn tiền nếu đơn đã thanh toán. Từ chối = đơn giữ nguyên.
+            </p>
+        </div>
+        <span class="text-muted small" th:text="|${requests.totalElements} yêu cầu|">0 yêu cầu</span>
+    </div>
+
+    <div class="card-soft">
+        <div class="table-responsive table-scroll">
+            <table class="table table-hover align-middle mb-0 table-sticky">
+                <thead>
+                <tr>
+                    <th scope="col">Đơn hàng</th>
+                    <th scope="col">Khách</th>
+                    <th scope="col">Loại yêu cầu</th>
+                    <th scope="col">Lý do của khách</th>
+                    <th scope="col">Trạng thái đơn</th>
+                    <th scope="col" class="text-end">Tổng tiền</th>
+                    <th scope="col" class="text-end">Xử lý</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="order : ${requests.content}">
+                    <td>
+                        <a class="fw-semibold" th:href="@{/admin/don-hang/{id}(id=${order.id})}"
+                           th:text="${order.orderCode}">BS000</a>
+                        <div class="small text-muted"
+                             th:insert="~{fragments/common :: dateTime(${order.requestAt})}">00/00/0000</div>
+                    </td>
+                    <td class="small">
+                        <div th:text="${order.receiverName}">Người nhận</div>
+                        <div class="text-muted" th:text="${order.user != null} ? ${order.user.email} : 'Khách tại quầy'">email</div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${order.requestType.name() == 'CANCEL'} ? 'text-bg-danger' : 'text-bg-info'"
+                              th:text="${order.requestType.label}">Huỷ đơn</span>
+                        <div class="small text-warning-emphasis mt-1" th:if="${order.hasPendingRequest()}">Chờ xử lý</div>
+                        <div class="small text-muted mt-1" th:unless="${order.hasPendingRequest()}">Đã từ chối</div>
+                    </td>
+                    <td class="small" style="max-width: 22rem;">
+                        <div th:text="${order.requestReason}">Lý do</div>
+                        <div class="text-muted mt-1" th:if="${order.requestRejectReason != null}">
+                            Từ chối: <span th:text="${order.requestRejectReason}">Lý do từ chối</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="status-pill" th:classappend="|status-${order.orderStatus.name()}|"
+                              th:text="${order.orderStatus.label}">Trạng thái</span>
+                    </td>
+                    <td class="text-end fw-semibold"
+                        th:insert="~{fragments/common :: money(${order.totalAmount})}">0 ₫</td>
+                    <td class="text-end">
+                        <div th:if="${order.hasPendingRequest()}" class="d-flex flex-column gap-1 align-items-end">
+                            <form th:action="@{/admin/yeu-cau-huy/{id}/duyet(id=${order.id})}" method="post"
+                                  th:data-confirm="${'Duyệt yêu cầu ' + order.requestType.label + ' cho đơn '
+                                          + order.orderCode + '? Kho sẽ được cộng lại và tiền hoàn nếu đơn đã thanh toán.'}">
+                                <button class="btn btn-sm btn-outline-success" type="submit">
+                                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Duyệt
+                                </button>
+                            </form>
+                            <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="collapse"
+                                    th:attr="data-bs-target=|#rejectBox${order.id}|" aria-expanded="false">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i> Từ chối
+                            </button>
+                            <div class="collapse w-100 mt-1" th:id="|rejectBox${order.id}|">
+                                <form th:action="@{/admin/yeu-cau-huy/{id}/tu-choi(id=${order.id})}" method="post"
+                                      data-confirm="Từ chối yêu cầu này? Khách sẽ thấy lý do bạn nhập.">
+                                    <label class="form-label small" th:for="|rejectReason${order.id}|">
+                                        Lý do từ chối <span class="text-danger">*</span>
+                                    </label>
+                                    <textarea class="form-control form-control-sm mb-1"
+                                              th:id="|rejectReason${order.id}|" name="reason" rows="2"
+                                              minlength="10" maxlength="500" required
+                                              placeholder="Ví dụ: hàng đã giao tới khách, cần kiểm tra trước khi hoàn…"></textarea>
+                                    <button class="btn btn-sm btn-danger w-100" type="submit">Gửi từ chối</button>
+                                </form>
+                            </div>
+                        </div>
+                        <span th:unless="${order.hasPendingRequest()}" class="text-muted small">Đã xử lý</span>
+                    </td>
+                </tr>
+                <tr th:if="${requests.empty}">
+                    <td colspan="7" class="p-0"
+                        th:insert="~{fragments/common :: emptyState('bi-check2-circle', 'Chưa có yêu cầu huỷ / hoàn trả nào. Khách gửi yêu cầu sẽ hiện ở đây.')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/pagination :: pager(
+            page=${requests}, pageNumbers=${pageNumbers},
+            url='/admin/yeu-cau-huy', ariaLabel='Phân trang yêu cầu', itemLabel='yêu cầu',
+            query='')}"></div>
+
+</div>
+</th:block>
+
+</body>
+</html>

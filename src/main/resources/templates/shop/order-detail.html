@@ -256,14 +256,28 @@
 
                 <!-- Thao tác của khách: huỷ đơn / yêu cầu hoàn trả (đều phải nhập lý do + xác nhận) -->
                    <div class="card border-0 shadow-sm mb-3"
-                     th:if="${detail.cancellableByCustomer or detail.returnableByCustomer}">
+                                      th:if="${detail.showActions}">
                     <div class="card-header fw-semibold"><i class="bi bi-tools" aria-hidden="true"></i> Thao tác đơn hàng</div>
-                    <div class="card-body">
-                        <div th:if="${detail.cancellableByCustomer}" class="mb-2">
+                                    <div class="card-body">
+                    <div class="alert alert-warning small" role="status" th:if="${detail.hasPendingRequest}">
+                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                        Yêu cầu <strong th:text="${detail.order.requestType.label}">Huỷ đơn</strong>
+                        của bạn đang chờ nhân viên xử lý.
+                        <div class="mt-1">Lý do: <span th:text="${detail.order.requestReason}">Lý do</span></div>
+                    </div>
+                    <div class="alert alert-secondary small" role="status" th:if="${detail.requestRejected}">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                        Yêu cầu <strong th:text="${detail.order.requestType.label}">Huỷ đơn</strong>
+                        đã bị từ chối.
+                        <div class="mt-1">Lý do: <span th:text="${detail.order.requestRejectReason}">Lý do</span></div>
+                        <div class="mt-1 text-muted">Bạn có thể gửi lại yêu cầu với lý do rõ hơn.</div>
+                    </div>
+                    <div th:if="${detail.cancellableByCustomer or detail.cancelRequestableByCustomer}" class="mb-2">
                             <button class="btn btn-sm btn-glass btn-glass--danger w-100" type="button"
                                     data-bs-toggle="collapse" th:attr="data-bs-target=|#cancelBox${detail.order.id}|"
                                     aria-expanded="false" th:attrappend="aria-controls=|cancelBox${detail.order.id}|">
-                                <i class="bi bi-x-circle" aria-hidden="true"></i> Huỷ đơn hàng
+                                                               <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                <span th:text="${detail.cancelRequestableByCustomer} ? 'Gửi yêu cầu huỷ đơn' : 'Huỷ đơn hàng'">Huỷ đơn hàng</span>
                                 <i class="bi bi-chevron-down ms-1" aria-hidden="true"></i>
                             </button>
                             <div class="collapse mt-2" th:id="|cancelBox${detail.order.id}|">
@@ -275,9 +289,10 @@
                                     <textarea class="form-control mb-2" th:id="|cancelReason${detail.order.id}|" name="reason"
                                               rows="2" minlength="10" maxlength="500" required
                                               placeholder="Ví dụ: đổi ý, muốn chọn cây vợt khác…"></textarea>
-                                    <button type="submit" class="btn btn-outline-danger w-100">
-                                        <i class="bi bi-x-circle" aria-hidden="true"></i> Xác nhận huỷ đơn
-                                    </button>
+                                                                    <button type="submit" class="btn btn-outline-danger w-100">
+                                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                    <span th:text="${detail.cancelRequestableByCustomer} ? 'Gửi yêu cầu huỷ' : 'Xác nhận huỷ đơn'">Xác nhận huỷ đơn</span>
+                                </button>
                                 </form>
                             </div>
                         </div>

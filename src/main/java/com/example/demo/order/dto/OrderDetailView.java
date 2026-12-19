@@ -76,9 +76,28 @@ public class OrderDetailView {
         return order.getOrderStatus() == OrderStatus.PENDING || order.getOrderStatus() == OrderStatus.CONFIRMED;
     }
 
-    /** Khách đang xem có được gửi yêu cầu hoàn trả (đơn đã giao) không. */
+    /** Khách gửi yêu cầu hoàn trả (đơn đã giao) – ẩn khi đang có yêu cầu chờ xử lý. */
     public boolean isReturnableByCustomer() {
-        return order.getOrderStatus() == OrderStatus.DELIVERED;
+        return order.getOrderStatus() == OrderStatus.DELIVERED && !order.hasPendingRequest();
+    }
+
+    /** Đơn đang giao: khách chỉ gửi được YÊU CẦU huỷ, không tự huỷ. */
+    public boolean isCancelRequestableByCustomer() {
+        return order.getOrderStatus() == OrderStatus.SHIPPING && !order.hasPendingRequest();
+    }
+
+    public boolean isHasPendingRequest() {
+        return order.hasPendingRequest();
+    }
+
+    public boolean isRequestRejected() {
+        return order.getRequestType() != null && order.getRequestRejectReason() != null;
+    }
+
+    /** Hiện khối thao tác khi còn việc khách làm được, hoặc còn yêu cầu cần cho khách thấy. */
+    public boolean isShowActions() {
+        return isCancellableByCustomer() || isCancelRequestableByCustomer()
+                || isReturnableByCustomer() || isHasPendingRequest() || isRequestRejected();
     }
 
     /** Đơn đã kết thúc (huỷ/hoàn trả) – dùng để ẩn các nút thao tác. */

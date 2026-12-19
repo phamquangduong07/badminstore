@@ -44,7 +44,8 @@ public class SecurityConfig {
     private static final String[] STAFF_ADMIN_URLS = {
             "/admin", "/admin/",
             "/admin/ban-hang/**",
-            "/admin/don-hang/**"
+            "/admin/don-hang/**",
+            "/admin/yeu-cau-huy/**"
     };
 
     private final FlashMessageAuthenticationSuccessHandler authenticationSuccessHandler;

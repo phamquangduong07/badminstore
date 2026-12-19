@@ -13,7 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
+import org.springframework.util.StringUtils;
+
 import com.example.demo.shipping.service.GhnAddressService;
 import com.example.demo.shipping.service.GhnClient;
 
@@ -198,11 +199,18 @@ public class GhnAddressServiceImpl implements GhnAddressService {
             request.setFromName(ghnProperties.getFromName());
             request.setFromPhone(ghnProperties.getFromPhone());
             request.setFromAddress(ghnProperties.getFromAddress());
-            request.setFromWardCode(ghnProperties.getFromWardCode());
+            // Chỉ gửi kho lấy hàng khi đã khai báo THẬT. from_ward_code mặc định là "" và
+            // @JsonInclude(NON_NULL) không loại chuỗi rỗng ⇒ gửi "" là một giá trị sai,
+            // tệ hơn là không gửi (GHN sẽ tự dùng địa chỉ đã đăng ký của shop).
+            if (StringUtils.hasText(ghnProperties.getFromWardCode())) {
+                request.setFromWardCode(ghnProperties.getFromWardCode().trim());
+            }
             request.setFromDistrictId(ghnProperties.getFromDistrictId());
             request.setReturnPhone(ghnProperties.getFromPhone());
             request.setReturnAddress(ghnProperties.getFromAddress());
-            request.setReturnWardCode(ghnProperties.getFromWardCode());
+            if (StringUtils.hasText(ghnProperties.getFromWardCode())) {
+                request.setReturnWardCode(ghnProperties.getFromWardCode().trim());
+            }
             request.setReturnDistrictId(ghnProperties.getFromDistrictId());
             request.setWeight(weightGram);
             request.setLength(ghnProperties.getLengthCm());

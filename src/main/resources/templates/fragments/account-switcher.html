@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--
+  Chuyển tài khoản đã đăng nhập trong phiên. Chỉ hiện khi có TỪ 2 tài khoản,
+  nên lúc mới đăng nhập lần đầu giao diện không thêm nút vô nghĩa.
+  Đặt trong <li> ở header khách, hoặc trực tiếp trong topbar quản trị.
+-->
+<!-- Hiện từ tài khoản ĐẦU TIÊN: lúc mới có 1 account, menu này chính là lối vào
+     "Thêm tài khoản". Trước đây guard size() > 1 giấu luôn lối vào đó ⇒ không bao giờ
+     thêm được account thứ 2. -->
+<div th:fragment="switcher" class="dropdown account-switcher"
+     sec:authorize="isAuthenticated()"
+     th:if="${switchAccounts != null and !switchAccounts.isEmpty()}">
+    <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button"
+            data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="Chuyển tài khoản đã đăng nhập">
+        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                <span class="d-none d-md-inline"
+              th:text="${switchAccounts.size() > 1} ? 'Đổi tài khoản' : 'Tài khoản'">Tài khoản</span>
+        <span class="badge rounded-pill text-bg-light border ms-1" th:text="${switchAccounts.size()}">2</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow">
+        <li class="px-3 py-2 small text-muted">
+            Đã đăng nhập trong phiên này
+        </li>
+        <li th:each="acc : ${switchAccounts}">
+            <form th:if="${acc.userId != #authentication.principal.userId}"
+                  th:action="@{/chuyen-tai-khoan}" method="post" class="mb-0">
+                <input type="hidden" name="userId" th:value="${acc.userId}">
+                <button type="submit" class="dropdown-item d-flex align-items-center gap-2">
+                    <i class="bi bi-person-circle" aria-hidden="true"></i>
+                    <span class="flex-grow-1 text-start">
+                        <span class="d-block fw-semibold" th:text="${acc.fullName}">Tên</span>
+                        <span class="d-block small text-muted" th:text="${acc.email}">email</span>
+                    </span>
+                    <span class="badge rounded-pill" th:classappend="${acc.badgeClass}"
+                          th:text="${acc.roleLabel}">Vai trò</span>
+                </button>
+            </form>
+            <span th:if="${acc.userId == #authentication.principal.userId}"
+                  class="dropdown-item disabled d-flex align-items-center gap-2" aria-current="true">
+                <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
+                <span class="flex-grow-1">
+                    <span class="d-block fw-semibold" th:text="${acc.fullName}">Tên</span>
+                    <span class="d-block small text-muted" th:text="${acc.email}">email</span>
+                </span>
+                <span class="badge rounded-pill" th:classappend="${acc.badgeClass}"
+                      th:text="${acc.roleLabel}">Vai trò</span>
+            </span>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+            <a class="dropdown-item" th:href="@{/dang-nhap}">
+                <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm tài khoản
+            </a>
+        </li>
+        <li class="px-3 py-2 small text-muted">
+            Đăng xuất sẽ quên toàn bộ tài khoản trong phiên.
+        </li>
+    </ul>
+</div>
+
+</body>
+</html>

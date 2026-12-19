@@ -35,7 +35,13 @@
         <li class="nav-item">
             <a class="nav-link" th:classappend="${active == 'orders'} ? 'active'"
                th:aria-current="${active == 'orders'} ? 'page' : null" th:href="@{/admin/don-hang}">
-                <i class="bi bi-receipt" aria-hidden="true"></i> Đơn hàng
+                                <i class="bi bi-receipt" aria-hidden="true"></i> Đơn hàng
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'orderRequests'} ? 'active'"
+               th:aria-current="${active == 'orderRequests'} ? 'page' : null" th:href="@{/admin/yeu-cau-huy}">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Yêu cầu huỷ / hoàn
             </a>
         </li>
     </ul>

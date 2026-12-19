@@ -1,5 +1,6 @@
 package com.example.demo.order.entity;
 
+import com.example.demo.order.enums.OrderRequestType;
 import com.example.demo.order.enums.OrderSource;
 import com.example.demo.order.enums.OrderStatus;
 import jakarta.persistence.CascadeType;
@@ -124,6 +125,27 @@ public class Order {
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
 
+    /**
+     * Yêu cầu huỷ/hoàn của khách. null = không có yêu cầu.
+     * Tách khỏi cancelReason vì cột đó chỉ ghi khi việc huỷ/hoàn ĐÃ xảy ra;
+     * ở đây là việc CHƯA xảy ra, đang chờ nhân viên duyệt.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "request_type", length = 20)
+    private OrderRequestType requestType;
+
+    @Nationalized
+    @Column(name = "request_reason", length = 500)
+    private String requestReason;
+
+    @Column(name = "request_at")
+    private LocalDateTime requestAt;
+
+    /** Nhân viên từ chối ⇒ giữ lý do cho khách xem. Khác null = yêu cầu đã bị từ chối. */
+    @Nationalized
+    @Column(name = "request_reject_reason", length = 500)
+    private String requestRejectReason;
+
     /** Mã vận đơn GHN (tính năng tuỳ chọn, chưa dùng ở giai đoạn đầu). */
     @Column(name = "ghn_order_code", length = 30)
     private String ghnOrderCode;
@@ -166,6 +188,19 @@ public class Order {
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         totalAmount = subtotal.add(shippingFee).subtract(discountAmount);
+    }
+
+    /** Có yêu cầu đang chờ nhân viên xử lý (đã gửi, chưa bị từ chối, chưa được duyệt). */
+    public boolean hasPendingRequest() {
+        return requestType != null && requestRejectReason == null;
+    }
+
+    /** Duyệt xong ⇒ xoá sạch yêu cầu; kết quả đã nằm ở orderStatus + cancelReason + timeline. */
+    public void clearRequest() {
+        requestType = null;
+        requestReason = null;
+        requestAt = null;
+        requestRejectReason = null;
     }
 
     /** Đang ở trạng thái được phép huỷ (PENDING/CONFIRMED/SHIPPING)? */

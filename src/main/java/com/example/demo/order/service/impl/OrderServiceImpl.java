@@ -12,6 +12,7 @@ import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.user.entity.User;
 import com.example.demo.user.entity.UserAddress;
 import com.example.demo.voucher.entity.Voucher;
+import com.example.demo.order.enums.OrderRequestType;
 import com.example.demo.order.enums.OrderSource;
 import com.example.demo.order.enums.OrderStatus;
 import com.example.demo.payment.enums.PaymentMethod;
@@ -30,6 +31,7 @@ import com.example.demo.user.repository.UserRepository;
 import com.example.demo.common.util.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -43,7 +45,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import com.example.demo.voucher.service.VoucherService;
+import com.example.demo.voucher.service.VoucherService;
+
 import com.example.demo.order.service.OrderService;
 import com.example.demo.order.service.OrderCodeGenerator;
 
@@ -85,28 +88,109 @@ public class OrderServiceImpl implements OrderService {
         return toDetailView(requireOwnOrder(userId, orderId));
     }
 
-    /** Khách tự huỷ đơn khi đơn còn PENDING/CONFIRMED (đang giao thì phải gọi hotline). */
+    /**
+     * Khách huỷ đơn.
+     * – PENDING/CONFIRMED: huỷ NGAY. Chưa bàn hàng cho vận chuyển nên không phát sinh phí ship;
+     *   đây là câu trả lời cho "cho khách huỷ ở bước nào để tối ưu tiền ship".
+     * – SHIPPING: hàng đã đi ⇒ thành YÊU CẦU cho nhân viên duyệt, không tự huỷ.
+     */
     @Override
     @Transactional
-    public void cancelByCustomer(Integer userId, Integer orderId, String reason) {
+    public boolean cancelByCustomer(Integer userId, Integer orderId, String reason) {
         Order order = requireOwnOrderForUpdate(userId, orderId);
-        if (order.getOrderStatus() == OrderStatus.SHIPPING) {
-            throw new BusinessException("Đơn hàng đang trên đường giao nên không thể tự huỷ. "
-                    + "Bạn gọi hotline 1900 0000 để được hỗ trợ nhé.");
-        }
         String note = requireReason(reason, "huỷ đơn");
-        changeStatus(order, OrderStatus.CANCELLED, userRepository.getReferenceById(userId),
-                "Khách huỷ đơn: " + note);
+        User actor = userRepository.getReferenceById(userId);
+        if (order.getOrderStatus() == OrderStatus.SHIPPING) {
+            saveRequest(order, OrderRequestType.CANCEL, note, actor);
+            return true;
+        }
+        changeStatus(order, OrderStatus.CANCELLED, actor, "Khách huỷ đơn: " + note);
+        return false;
     }
 
-    /** Khách gửi yêu cầu hoàn trả 100% cho đơn đã giao. */
+    /**
+     * Khách gửi yêu cầu hoàn trả 100% cho đơn đã giao.
+     * KHÔNG tự chuyển RETURNED nữa: hoàn tiền + cộng kho phải có nhân viên/quản trị duyệt.
+     */
     @Override
     @Transactional
     public void returnByCustomer(Integer userId, Integer orderId, String reason) {
         Order order = requireOwnOrderForUpdate(userId, orderId);
         String note = requireReason(reason, "hoàn trả");
-        changeStatus(order, OrderStatus.RETURNED, userRepository.getReferenceById(userId),
-                "Khách yêu cầu hoàn trả: " + note);
+        if (order.getOrderStatus() != OrderStatus.DELIVERED) {
+            throw new BusinessException("Chỉ gửi yêu cầu hoàn trả được cho đơn đã giao thành công.");
+        }
+        saveRequest(order, OrderRequestType.RETURN, note, userRepository.getReferenceById(userId));
+    }
+
+    // ==================== YÊU CẦU HUỶ / HOÀN (nhân viên + quản trị) ====================
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Order> requestsForStaff(int pageNumber) {
+        return orderRepository.findRequests(pageRequest(pageNumber));
+    }
+
+    /**
+     * Duyệt yêu cầu: dùng lại ĐÚNG máy trạng thái + trừ/cộng kho + voucher + hoàn tiền
+     * của changeStatus, không viết logic tiền riêng. Khoá bi quan chống 2 người duyệt trùng.
+     */
+    @Override
+    @Transactional
+    public void approveRequest(Integer orderId, Integer staffUserId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng cần xử lý."));
+        if (!order.hasPendingRequest()) {
+            throw new BusinessException("Đơn này không còn yêu cầu nào đang chờ xử lý "
+                    + "(có thể người khác đã xử lý trước).");
+        }
+        OrderRequestType type = order.getRequestType();
+        OrderStatus target = type == OrderRequestType.CANCEL ? OrderStatus.CANCELLED : OrderStatus.RETURNED;
+        // Trạng thái có thể đã đổi từ lúc khách gửi yêu cầu ⇒ kiểm tra lại trên dòng ĐÃ KHOÁ.
+        if (!order.getOrderStatus().canTransitionTo(target)) {
+            throw new BusinessException("Đơn đã chuyển sang \"" + order.getOrderStatus().getLabel()
+                    + "\" nên không duyệt yêu cầu " + type.getLabel().toLowerCase() + " được nữa. "
+                    + "Hãy từ chối yêu cầu và trao đổi trực tiếp với khách.");
+        }
+        changeStatus(order, target, userRepository.getReferenceById(staffUserId),
+                "Duyệt yêu cầu " + type.getLabel().toLowerCase() + " của khách: " + order.getRequestReason());
+        order.clearRequest();
+        orderRepository.save(order);
+    }
+
+    /** Từ chối: giữ nguyên trạng thái/kho/tiền, chỉ lưu lý do + một dòng ghi chú vào timeline. */
+    @Override
+    @Transactional
+    public void rejectRequest(Integer orderId, Integer staffUserId, String reason) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng cần xử lý."));
+        if (!order.hasPendingRequest()) {
+            throw new BusinessException("Đơn này không còn yêu cầu nào đang chờ xử lý.");
+        }
+        String note = requireReason(reason, "từ chối");
+        User actor = userRepository.getReferenceById(staffUserId);
+        String label = order.getRequestType().getLabel().toLowerCase();
+        order.setRequestRejectReason(note);
+        orderRepository.save(order);
+        // from == to: đây là Ghi chú kiểm toán, KHÔNG phải chuyển trạng thái nên không qua changeStatus.
+        historyRepository.save(OrderStatusHistory.record(order, order.getOrderStatus(),
+                order.getOrderStatus(), actor, "Từ chối yêu cầu " + label + ": " + note));
+    }
+
+    /** Ghi yêu cầu của khách. Không đổi trạng thái, không đụng kho/tiền. */
+    private void saveRequest(Order order, OrderRequestType type, String reason, User actor) {
+        if (order.hasPendingRequest()) {
+            throw new BusinessException("Bạn đã gửi yêu cầu cho đơn này và đang chờ nhân viên xử lý. "
+                    + "Vui lòng đợi phản hồi trước khi gửi yêu cầu mới.");
+        }
+        order.setRequestType(type);
+        order.setRequestReason(reason);
+        order.setRequestAt(LocalDateTime.now());
+        order.setRequestRejectReason(null);
+        orderRepository.save(order);
+        historyRepository.save(OrderStatusHistory.record(order, order.getOrderStatus(),
+                order.getOrderStatus(), actor,
+                "Khách gửi yêu cầu " + type.getLabel().toLowerCase() + ": " + reason));
     }
 
     // ==================== phía ADMIN ====================
