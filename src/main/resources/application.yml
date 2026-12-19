@@ -10,9 +10,9 @@ spring:
 
   datasource:
     # SQL Server
-    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=BadminStore;encrypt=true;trustServerCertificate=true}
-    username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:whistar874@}
+    url: ${}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
 
   jpa:
     hibernate:

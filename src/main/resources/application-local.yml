@@ -1,9 +1,9 @@
 # Cấu hình riêng của máy (không commit). Mẫu: .env.example hoặc docs/HUONG_DAN_CHAY.md mục 3.
 spring:
   datasource:
-    url: jdbc:sqlserver://localhost:1433;databaseName=BadminStore;encrypt=true;trustServerCertificate=true
-    username: sa
-    password: 123456
+    url:
+    username:
+    password:
 
 app:
   ghn:
@@ -15,10 +15,9 @@ app:
   payment:
 
     bank:
-      bank-code: TCB                   # mã ngân hàng của bạn (bảng bên dưới)
-      bank-name: Techcombank
-      account-number: 19037665605010       # số tài khoản thật của bạn
-      account-name: NGUYEN Mau Nam Duong      # tên chủ tài khoản, in hoa, không dấu
+      bank-name: TCB
+      account-number: 9704198526191432198      # số tài khoản thật của bạn
+      account-name: NGUYEN VAN A   # tên chủ tài khoản, in hoa, không dấu
     vnpay:                                    # VNPay SANDBOX (email VNPay gửi) – KHÔNG commit hash-secret
       tmn-code: B36K0T6Y
       hash-secret: LXCCARGCILXVFJAIISACLJZTMYXGOLXP
