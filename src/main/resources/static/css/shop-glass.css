@@ -384,3 +384,52 @@ html[data-bs-theme="dark"] .navbar-bad .nav-item.dropdown > .nav-link.dropdown-t
 html .navbar-bad .nav-link.position-relative .cart-badge {
     box-shadow: 0 0 0 2px var(--bad-surface);
 }
+/* =========================================================================
+Round 6 — Header gọn: icon giỏ/so sánh TRÒN + nhỏ hơn, ô tài khoản bo viên thuốc,
+bảng chọn Giao diện nở NỔI (absolute) thay vì đẩy các nút khác khi mở.
+========================================================================= */
+/* 1. Icon-only (so sánh + giỏ hàng): tròn 40px thay vì vuông 44px */
+html .navbar-bad .nav-link.position-relative:not(.dropdown-toggle) {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+html .navbar-bad .nav-link.position-relative:not(.dropdown-toggle) .bi {
+    font-size: 1.1rem;
+}
+/* 2. Ô tài khoản (có chữ): viên thuốc thay vì vuông 5px */
+html .navbar-bad .nav-item.dropdown > .nav-link.dropdown-toggle {
+    border-radius: 999px;
+    padding: .4rem .95rem;
+}
+/* 3. Dropdown tài khoản đủ rộng cho dòng 2 tầng (tên + email) của chuyển tài khoản */
+html .navbar-bad .nav-item.dropdown .dropdown-menu {
+    min-width: 17rem;
+    max-width: calc(100vw - 1.5rem);
+}
+html .navbar-bad .dropdown-menu form .dropdown-item { white-space: normal; }
+html .navbar-bad .dropdown-menu .dropdown-item .badge { flex: 0 0 auto; }
+/* 4. Bảng Giao diện: nở NỔI như bên admin, không chiếm chỗ trong hàng */
+.navbar-bad .theme-switch { position: relative; }
+.navbar-bad .theme-switch .theme-switch-opts {
+    position: absolute;
+    top: calc(100% + .4rem);
+    left: 0;
+    z-index: 1035;
+    padding: .25rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(15, 138, 95, .35);
+    box-shadow: var(--bad-card-shadow-hover);
+}
+html[data-bs-theme="dark"] .navbar-bad .theme-switch .theme-switch-opts {
+    background: rgba(30, 41, 35, .94);
+    border-color: rgba(126, 208, 165, .3);
+}

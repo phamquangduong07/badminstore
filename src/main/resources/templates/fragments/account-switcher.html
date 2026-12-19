@@ -63,5 +63,33 @@
     </ul>
 </div>
 
+<!-- Biến thể NHÚNG: render thẳng các <li> vào dropdown tài khoản có sẵn,
+     không tạo dropdown lồng dropdown. Tài khoản HIỆN TẠI không lặp lại —
+     khối tên/email phía trên đã cho biết đang là ai. -->
+<th:block th:fragment="menu" th:if="${switchAccounts != null and !switchAccounts.isEmpty()}">
+    <li><hr class="dropdown-divider"></li>
+    <li class="px-3 py-1 small text-muted">Chuyển tài khoản</li>
+    <li th:each="acc : ${switchAccounts}" th:if="${acc.userId != #authentication.principal.userId}">
+        <form th:action="@{/chuyen-tai-khoan}" method="post" class="mb-0">
+            <input type="hidden" name="userId" th:value="${acc.userId}">
+            <button type="submit" class="dropdown-item d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                <span class="flex-grow-1 text-start">
+                    <span class="d-block fw-semibold" th:text="${acc.fullName}">Tên</span>
+                    <span class="d-block small text-muted" th:text="${acc.email}">email</span>
+                </span>
+                <span class="badge rounded-pill" th:classappend="${acc.badgeClass}"
+                      th:text="${acc.roleLabel}">Vai trò</span>
+            </button>
+        </form>
+    </li>
+    <li>
+        <a class="dropdown-item" th:href="@{/dang-nhap}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm tài khoản
+        </a>
+    </li>
+    <li><hr class="dropdown-divider"></li>
+</th:block>
+
 </body>
 </html>

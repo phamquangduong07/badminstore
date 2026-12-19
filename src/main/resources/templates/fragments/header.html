@@ -143,11 +143,6 @@
                             <a class="btn btn-primary btn-sm px-3" th:href="@{/dang-ky}">Đăng ký</a>
                         </li>
 
-                                               <!-- Chuyển tài khoản đã đăng nhập trong phiên (demo nhiều vai trò) -->
-                        <li class="nav-item d-none d-lg-flex align-items-center" sec:authorize="isAuthenticated()">
-                            <div th:replace="~{fragments/account-switcher :: switcher}"></div>
-                        </li>
-
                         <!-- Đã đăng nhập: menu tài khoản theo vai trò -->
                         <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                             <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button"
@@ -162,6 +157,7 @@
                                                                         <span class="badge text-bg-primary mt-1"
                                           th:text="${#authentication.principal.role.label}">Khách hàng</span>
                                 </li>
+                                <th:block th:replace="~{fragments/account-switcher :: menu}"></th:block>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <a class="dropdown-item" th:href="@{/tai-khoan}">

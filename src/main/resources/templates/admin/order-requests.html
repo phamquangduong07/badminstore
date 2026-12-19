@@ -54,8 +54,9 @@
                         <span class="badge"
                               th:classappend="${order.requestType.name() == 'CANCEL'} ? 'text-bg-danger' : 'text-bg-info'"
                               th:text="${order.requestType.label}">Huỷ đơn</span>
-                        <div class="small text-warning-emphasis mt-1" th:if="${order.hasPendingRequest()}">Chờ xử lý</div>
-                        <div class="small text-muted mt-1" th:unless="${order.hasPendingRequest()}">Đã từ chối</div>
+                                                         <div class="small text-warning-emphasis mt-1" th:if="${order.hasPendingRequest()}">Chờ xử lý</div>
+                                    <div class="small text-success mt-1" th:if="${order.requestApproved}">Đã duyệt</div>
+                                    <div class="small text-muted mt-1" th:if="${order.requestRejectReason != null}">Đã từ chối</div>
                     </td>
                     <td class="small" style="max-width: 22rem;">
                         <div th:text="${order.requestReason}">Lý do</div>

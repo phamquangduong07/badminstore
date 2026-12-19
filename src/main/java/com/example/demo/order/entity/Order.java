@@ -190,17 +190,18 @@ public class Order {
         totalAmount = subtotal.add(shippingFee).subtract(discountAmount);
     }
 
-    /** Có yêu cầu đang chờ nhân viên xử lý (đã gửi, chưa bị từ chối, chưa được duyệt). */
+    /**
+     * Chờ xử lý = có yêu cầu, chưa bị từ chối, và đơn CHƯA kết thúc.
+     * Kiểm tra thêm isFinal để đơn đã huỷ/hoàn (đã duyệt) không bị coi là còn chờ —
+     * khách không thấy banner "chờ nhân viên" trên đơn đã xử lý xong.
+     */
     public boolean hasPendingRequest() {
-        return requestType != null && requestRejectReason == null;
+        return requestType != null && requestRejectReason == null && !orderStatus.isFinal();
     }
 
-    /** Duyệt xong ⇒ xoá sạch yêu cầu; kết quả đã nằm ở orderStatus + cancelReason + timeline. */
-    public void clearRequest() {
-        requestType = null;
-        requestReason = null;
-        requestAt = null;
-        requestRejectReason = null;
+    /** Đã duyệt: yêu cầu còn lưu, không bị từ chối, đơn đã kết thúc (CANCELLED/RETURNED). */
+    public boolean isRequestApproved() {
+        return requestType != null && requestRejectReason == null && orderStatus.isFinal();
     }
 
     /** Đang ở trạng thái được phép huỷ (PENDING/CONFIRMED/SHIPPING)? */

@@ -205,8 +205,13 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     @Query(value = """
             select o from Order o left join fetch o.user
             where o.requestType is not null
-            order by case when o.requestRejectReason is null then 0 else 1 end asc,
-                     o.requestAt desc, o.id desc
+                      order by case
+                          when o.requestRejectReason is null
+                               and o.orderStatus not in (com.example.demo.order.enums.OrderStatus.CANCELLED,
+                                                         com.example.demo.order.enums.OrderStatus.RETURNED) then 0
+                          when o.requestRejectReason is not null then 1
+                          else 2 end asc,
+                      o.requestAt desc, o.id desc
             """,
             countQuery = "select count(o) from Order o where o.requestType is not null")
     Page<Order> findRequests(Pageable pageable);

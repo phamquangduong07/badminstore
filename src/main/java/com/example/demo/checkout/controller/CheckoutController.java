@@ -6,6 +6,11 @@ import com.example.demo.checkout.dto.CheckoutSummary;
 import com.example.demo.order.entity.Order;
 import com.example.demo.user.entity.UserAddress;
 import com.example.demo.payment.enums.PaymentMethod;
+import com.example.demo.payment.service.VnpayService;
+import com.example.demo.payment.controller.VnpayController;
+import com.example.demo.common.exception.BusinessException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
 import com.example.demo.user.service.AddressService;
 import com.example.demo.checkout.service.CheckoutService;
 import com.example.demo.auth.service.CustomUserDetails;
@@ -34,13 +39,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CheckoutController {
 
     /** Đơn online chỉ dùng 2 phương thức này (CASH dành cho đơn admin tạo tại quầy). */
+    /** CASH dành cho đơn admin tạo tại quầy; VNPay chỉ hiện khi đã cấu hình cổng. */
     private static final List<PaymentMethod> ONLINE_PAYMENT_METHODS =
             List.of(PaymentMethod.COD, PaymentMethod.BANK_TRANSFER);
+
+    /** VNPay thiếu tmn-code/hash-secret ⇒ tự ẩn, khách không chọn được cổng chưa cấu hình. */
+    private List<PaymentMethod> onlinePaymentMethods() {
+        List<PaymentMethod> methods = new ArrayList<>(ONLINE_PAYMENT_METHODS);
+        if (vnpayService.isAvailable()) {
+            methods.add(PaymentMethod.VNPAY);
+        }
+        return methods;
+    }
 
     private final CheckoutService checkoutService;
     private final AddressService addressService;
     private final GhnAddressService ghnAddressService;
     private final CartService cartService;
+    private final VnpayService vnpayService;
 
     @GetMapping
     public String view(@AuthenticationPrincipal CustomUserDetails currentUser,
@@ -62,7 +78,7 @@ public class CheckoutController {
 
         model.addAttribute("summary", summary);
         model.addAttribute("addresses", addressService.list(userId));
-        model.addAttribute("paymentMethods", ONLINE_PAYMENT_METHODS);
+        model.addAttribute("paymentMethods", onlinePaymentMethods());
         prepareGhnModel(model, summary);
 
         if (!model.containsAttribute("form")) {
@@ -83,19 +99,44 @@ public class CheckoutController {
                              @Valid @ModelAttribute("form") CheckoutForm form,
                              BindingResult bindingResult,
                              Model model,
-                             RedirectAttributes redirectAttributes) {
+                             RedirectAttributes redirectAttributes,
+                             HttpServletRequest request) {
+        // Chặn TRƯỚC khi tạo đơn: cổng tắt mà form vẫn gửi VNPAY (Postman / trang cũ mở sẵn)
+        // ⇒ không tạo đơn mồ côi không có cổng để trả.
+        if (PaymentMethod.VNPAY.name().equalsIgnoreCase(
+                form.getPaymentMethod() == null ? "" : form.getPaymentMethod().trim())
+                && !vnpayService.isAvailable()) {
+            bindingResult.rejectValue("paymentMethod", "vnpay.unavailable",
+                    "Cổng thanh toán VNPay đang tạm tắt. Bạn chọn COD hoặc chuyển khoản giúp mình nhé.");
+        }
         if (bindingResult.hasErrors()) {
             // Chưa ghi CSDL: hiển thị lại trang kèm lỗi từng ô.
             Integer userId = currentUser.getUserId();
             CheckoutSummary summary = checkoutService.preview(userId, form.getVoucherCode(), form.getAddressId());
             model.addAttribute("summary", summary);
             model.addAttribute("addresses", addressService.list(userId));
-            model.addAttribute("paymentMethods", ONLINE_PAYMENT_METHODS);
+            model.addAttribute("paymentMethods", onlinePaymentMethods());
             prepareGhnModel(model, summary);
             return "shop/checkout";
         }
 
         Order order = checkoutService.placeOrder(currentUser.getUserId(), form);
+        // Đơn VNPay: chuyển khách sang cổng ngay. KHÔNG đọc order.getPayment() —
+        // placeOrder không gắn liên kết ngược trong bộ nhớ, nên kiểm tra theo form.
+        if (PaymentMethod.VNPAY.name().equalsIgnoreCase(form.getPaymentMethod().trim())) {
+            try {
+                String payUrl = vnpayService.buildPaymentUrl(order,
+                        VnpayController.clientIp(request), VnpayController.returnUrl(request));
+                return "redirect:" + payUrl;
+            } catch (BusinessException ex) {
+                // Đơn ĐÃ lưu — không được mất đơn. Về trang đơn để khách bấm
+                // "Thanh toán lại qua VNPay" (nút có sẵn cho đơn VNPAY chưa trả).
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đã tạo đơn " + order.getOrderCode()
+                                + ". Bấm \"Thanh toán lại qua VNPay\" trong đơn để tiếp tục thanh toán.");
+                return "redirect:/don-hang/" + order.getId();
+            }
+        }
         redirectAttributes.addFlashAttribute("successMessage",
                 "Đặt hàng thành công! Mã đơn hàng của bạn là " + order.getOrderCode() + ".");
         return "redirect:/don-hang/" + order.getId();

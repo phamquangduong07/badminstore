@@ -1,84 +1,78 @@
 # ==============================================================================
 # BadStore – cấu hình chung (commit). Ghi đè: application-local.yml -> biến môi trường.
-# Bí mật (mật khẩu, token) không ghi ở đây: xem .env.example hoặc docs/HUONG_DAN_CHAY.md mục 3.
+# Bí mật thật (mật khẩu DB, token riêng) đặt ở application-local.yml, KHÔNG ghi ở đây.
 # ==============================================================================
 spring:
   application:
     name: badstore
   profiles:
-    default: local                       # không truyền profile vẫn nạp application-local.yml
+    default: local
 
-  datasource:                            # SQL Server
+  datasource:
+    # SQL Server
     url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=BadminStore;encrypt=true;trustServerCertificate=true}
     username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:whistar874@}
 
   jpa:
     hibernate:
-      ddl-auto: validate                 # đổi bảng => sửa docs/BadStore_full.sql
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
 
   thymeleaf:
-    cache: false                         # true khi deploy
+    cache: false
+
   servlet:
     multipart:
-      max-file-size: 5MB                 # ảnh sản phẩm admin tải lên
-      max-request-size: 10MB
+      max-file-size: 5MB
+      max-request-size: 60MB
 
 server:
-  port: 8080
+  port: 8088
   servlet:
     encoding:
-      force: true                        # ép UTF-8 cho request/response
+      force: true
+  tomcat:
+    max-part-count: 500
+    max-part-header-size: 8192
 
 app:
   upload-dir: ${UPLOAD_DIR:uploads}
 
-  admin:                                 # DataInitializer: tạo ADMIN lần đầu (BCrypt)
+  admin:
     email: ${ADMIN_EMAIL:admin@badstore.local}
-    password: ${ADMIN_PASSWORD:}         # trống => không tạo tài khoản nào
+    password: ${ADMIN_PASSWORD:Admin@123}
 
-  shop:                                  # phiếu bán tại quầy + chân trang
+  shop:
     name: ${SHOP_NAME:BadStore}
     address: "${SHOP_ADDRESS:FPT Polytechnic}"
     hotline: ${SHOP_HOTLINE:1900 0000}
     email: ${SHOP_EMAIL:cskh@badstore.local}
 
   payment:
-    bank:                                # VietQR (dữ liệu demo, đổi khi chạy thật)
+    bank:
       enabled: ${BANK_QR_ENABLED:true}
       bank-code: ${BANK_CODE:MB}
       bank-name: ${BANK_NAME:MB Bank (Ngân hàng Quân đội)}
       account-number: ${BANK_ACCOUNT_NUMBER:0123456789}
       account-name: ${BANK_ACCOUNT_NAME:CONG TY BADSTORE DEMO}
-    vnpay:                               # Cổng VNPay (SANDBOX). Đăng ký miễn phí: https://sandbox.vnpayment.vn/devreg/ (cổng thanh toán test: sandbox.vnpaytest.vn)
-      enabled: ${VNPAY_ENABLED:true}
-      tmn-code: ${VNPAY_TMN_CODE:}        # KHÔNG commit – đặt ở application-local.yml / biến môi trường
-      hash-secret: ${VNPAY_HASH_SECRET:}  # KHÔNG commit – thiếu 1 trong 2 giá trị ⇒ ẩn lựa chọn VNPay
-      pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html}
-      return-url: ${VNPAY_RETURN_URL:}    # trống = tự dùng địa chỉ đang truy cập + /thanh-toan/vnpay/ket-qua
 
-  ghn:                                   # Giao Hàng Nhanh – phí ship lấy từ API GHN (môi trường thử nghiệm/staging)
+  ghn:
     enabled: ${GHN_ENABLED:true}
-    mock: ${GHN_MOCK:false}              # false = gọi API GHN thật; true = offline: dữ liệu giả trong resources/ghn/*.json
+    mock: ${GHN_MOCK:false}
     mock-status: ${GHN_MOCK_STATUS:delivering}
     environment: ${GHN_ENVIRONMENT:staging}
     allow-production: ${GHN_ALLOW_PRODUCTION:false}
     base-url: ${GHN_BASE_URL:https://dev-online-gateway.ghn.vn/shiip/public-api}
     print-base-url: ${GHN_PRINT_BASE_URL:https://dev-online-gateway.ghn.vn}
-    token: ${GHN_TOKEN:2d976526-fe2a-44c4-9c83-81d40250c877}                 # không commit token
-    shop-id: ${GHN_SHOP_ID:236670}       # ShopId (KHÔNG phải ClientId 2546099) – shop đã khai báo địa chỉ lấy hàng ở Hoàn Kiếm, Hà Nội
-    address-model: ${GHN_ADDRESS_MODEL:new}   # new = Tỉnh → Phường/Xã (sau sáp nhập 2025). Shop 236670 dùng địa chỉ mới nên GHN CHỈ tạo vận đơn với kiểu này | legacy | auto
+    token: ${GHN_TOKEN:2d976526-fe2a-44c4-9c83-81d40250c877}
+    shop-id: ${GHN_SHOP_ID:236670}
+    address-model: ${GHN_ADDRESS_MODEL:new}
     from-district-id: ${GHN_FROM_DISTRICT_ID:}
     from-ward-code: ${GHN_FROM_WARD_CODE:}
     from-name: ${app.shop.name}
     from-phone: ${GHN_FROM_PHONE:0900000000}
     from-address: ${app.shop.address}
-    webhook:                             # chỉ bật khi có URL công khai + secret
-      enabled: ${GHN_WEBHOOK_ENABLED:false}
-      secret: ${GHN_WEBHOOK_SECRET:}
-      header-name: ${GHN_WEBHOOK_HEADER:X-GHN-Signature}
-    sync-enabled: ${GHN_SYNC_ENABLED:false}

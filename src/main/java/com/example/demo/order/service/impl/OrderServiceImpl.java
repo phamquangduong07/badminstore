@@ -154,8 +154,8 @@ public class OrderServiceImpl implements OrderService {
         }
         changeStatus(order, target, userRepository.getReferenceById(staffUserId),
                 "Duyệt yêu cầu " + type.getLabel().toLowerCase() + " của khách: " + order.getRequestReason());
-        order.clearRequest();
-        orderRepository.save(order);
+        // GIỮ 4 cột yêu cầu làm dấu vết đã xử lý: đơn đã CANCELLED/RETURNED nên dòng
+        // tự chuyển sang nhóm "Đã duyệt" trên trang yêu cầu. changeStatus đã save(order).
     }
 
     /** Từ chối: giữ nguyên trạng thái/kho/tiền, chỉ lưu lý do + một dòng ghi chú vào timeline. */
