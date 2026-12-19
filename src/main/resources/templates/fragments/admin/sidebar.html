@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 
 <!--
@@ -39,6 +40,8 @@
         </li>
     </ul>
 
+        <!-- Nhân viên không quản lý hàng hoá/khuyến mãi ⇒ ẩn cả nhóm, không hiện nút rồi báo 403. -->
+    <th:block sec:authorize="hasRole('ADMIN')">
     <p class="nav-section">Hàng hoá &amp; khuyến mãi</p>
     <ul class="nav flex-column gap-1">
         <li class="nav-item">
@@ -85,6 +88,9 @@
         </li>
     </ul>
 
+        </th:block>
+
+    <th:block sec:authorize="hasRole('ADMIN')">
     <p class="nav-section">Tài khoản</p>
     <ul class="nav flex-column gap-1">
         <li class="nav-item">
@@ -94,6 +100,7 @@
             </a>
         </li>
     </ul>
+    </th:block>
 
     <div class="admin-foot mt-auto pt-3 d-grid gap-2">
         <a class="btn btn-sm btn-outline-secondary" th:href="@{/}">

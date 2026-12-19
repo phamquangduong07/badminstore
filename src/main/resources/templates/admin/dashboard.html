@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+            xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/admin}">
 <head>
     <title>Tổng quan</title>
@@ -13,7 +14,8 @@
     <div class="page-head">
         <h1 class="page-title"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Tổng quan bán hàng</h1>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-sm btn-outline-success" th:href="@{/admin/bao-cao/tong-quan}">
+                        <a class="btn btn-sm btn-outline-success" sec:authorize="hasRole('ADMIN')"
+               th:href="@{/admin/bao-cao/tong-quan}">
                 <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Xuất Excel
             </a>
             <a class="btn btn-sm btn-primary" th:href="@{/admin/don-hang(status='PENDING')}">

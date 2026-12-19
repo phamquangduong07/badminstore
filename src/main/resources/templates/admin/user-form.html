@@ -76,7 +76,7 @@
                             <input class="form-control" id="phone" type="tel" th:field="*{phone}"
                                    th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'"
                                    th:aria-invalid="${#fields.hasErrors('phone')}"
-                                   maxlength="20" placeholder="0912345678">
+                                                                      maxlength="20" pattern="^(0|\+84)[35789]\d{8}$" placeholder="0912345678">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}"
                                  th:errors="*{phone}">Số điện thoại không hợp lệ</div>
                         </div>
@@ -98,8 +98,12 @@
                                 <option th:each="item : ${roles}" th:value="${item.name()}"
                                         th:text="${item.label}">Khách hàng</option>
                             </select>
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('role')}"
+                                                       <div class="invalid-feedback" th:if="${#fields.hasErrors('role')}"
                                  th:errors="*{role}">Vai trò không hợp lệ</div>
+                            <div class="form-text">
+                                <strong>Nhân viên</strong>: tổng quan (xem), bán hàng tại quầy, đơn hàng.
+                                Không quản lý hàng hoá, giá, voucher hay tài khoản.
+                            </div>
                         </div>
 
                         <div class="col-sm-6">

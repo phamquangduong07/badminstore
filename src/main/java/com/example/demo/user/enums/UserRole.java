@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 public enum UserRole {
 
     ADMIN("Quản trị viên"),
+    STAFF("Nhân viên"),
     CUSTOMER("Khách hàng");
 
     private final String label;

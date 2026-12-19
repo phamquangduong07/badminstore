@@ -14,7 +14,7 @@
         <div>
             <h1 class="page-title"><i class="bi bi-people" aria-hidden="true"></i> Quản lý người dùng</h1>
             <p class="text-muted small mb-0">
-                Tài khoản khách hàng và quản trị viên. Khoá tài khoản thay vì xoá để giữ lịch sử đơn hàng.
+                                Tài khoản khách hàng, nhân viên và quản trị viên. Khoá tài khoản thay vì xoá để giữ lịch sử đơn hàng.
             </p>
         </div>
         <div class="d-flex align-items-center gap-2">
@@ -91,7 +91,8 @@
                     </td>
                     <td>
                         <span class="badge"
-                              th:classappend="${row.user.role.name() == 'ADMIN'} ? 'text-bg-primary' : 'text-bg-secondary'"
+                                                            th:classappend="${row.user.role.name() == 'ADMIN'} ? 'text-bg-primary'
+                                             : (${row.user.role.name() == 'STAFF'} ? 'text-bg-info' : 'text-bg-secondary')"
                               th:text="${row.user.role.label}">Khách hàng</span>
                     </td>
                     <td>

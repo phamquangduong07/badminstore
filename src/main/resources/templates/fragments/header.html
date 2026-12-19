@@ -154,8 +154,8 @@
                                 <li class="px-3 py-2">
                                     <div class="fw-semibold" th:text="${#authentication.principal.fullName}">Khách hàng</div>
                                     <div class="small text-muted" th:text="${#authentication.principal.email}">email</div>
-                                    <span class="badge text-bg-primary mt-1"
-                                          th:text="${#authentication.principal.admin} ? 'Quản trị viên' : 'Khách hàng'">Khách hàng</span>
+                                                                        <span class="badge text-bg-primary mt-1"
+                                          th:text="${#authentication.principal.role.label}">Khách hàng</span>
                                 </li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
@@ -173,7 +173,7 @@
                                         <i class="bi bi-geo-alt" aria-hidden="true"></i> Địa chỉ
                                     </a>
                                 </li>
-                                <li sec:authorize="hasRole('ADMIN')">
+                                                                <li sec:authorize="hasAnyRole('ADMIN','STAFF')">
                                     <a class="dropdown-item fw-semibold text-primary" th:href="@{/admin}">
                                         <i class="bi bi-speedometer2" aria-hidden="true"></i> Vào khu quản trị
                                     </a>

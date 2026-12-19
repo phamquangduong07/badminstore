@@ -33,6 +33,20 @@ public class SecurityConfig {
             "/thanh-toan/vnpay/**", "/api/vnpay/**"
     };
 
+    /**
+     * Phần khu quản trị mà NHÂN VIÊN được dùng: tổng quan (chỉ xem), bán hàng tại quầy, đơn hàng.
+     * Khai báo TRƯỚC luật /admin/** vì Spring Security xét luật theo thứ tự khai báo,
+     * luật khớp đầu tiên thắng. Mọi đường dẫn /admin khác vẫn chỉ ADMIN.
+     *
+     * CỐ Ý không mở: /admin/nguoi-dung/** (nhân viên có thể tự tạo ADMIN = chiếm hệ thống),
+     * /admin/san-pham/** (giá, tồn kho), /admin/voucher/**, các danh mục, /admin/bao-cao/**.
+     */
+    private static final String[] STAFF_ADMIN_URLS = {
+            "/admin", "/admin/",
+            "/admin/ban-hang/**",
+            "/admin/don-hang/**"
+    };
+
     private final FlashMessageAuthenticationSuccessHandler authenticationSuccessHandler;
 
     @Bean
@@ -40,6 +54,8 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_URLS).permitAll()
+                        // Nhân viên: đúng 3 khu vực trên. Phải đứng TRƯỚC /admin/**.
+                        .requestMatchers(STAFF_ADMIN_URLS).hasAnyRole("ADMIN", "STAFF")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
