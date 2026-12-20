@@ -56,22 +56,30 @@
 }
 
 /* --- 2. Màn hình lớn: sidebar dính khi cuộn, menu tự cuộn nếu quá dài --- */
+/* Bootstrap đặt .offcanvas-lg .offcanvas-body ở ≥992px thành display:flex (hàng ngang)
+   + overflow-y:visible. Với height:100% cũ, .admin-sidebar bị kéo đúng bằng khung nhìn
+   rồi phần menu dư TRÀN ra ngoài nền kính. Block + auto ⇒ thẻ kính cao theo nội dung,
+   .admin-shell lo việc cuộn. */
 @media (min-width: 992px) {
-    .admin-shell {
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow-y: auto;
-    }
-
-    .admin-offcanvas,
-    .admin-offcanvas > .offcanvas-body {
-        height: 100%;
-    }
-
-    .admin-topbar {
-        padding-inline: 1.5rem;
-    }
+.admin-shell {
+position: sticky;
+top: 0;
+height: 100vh;
+overflow-y: auto;
+overscroll-behavior: contain;
+}
+.admin-offcanvas,
+.admin-offcanvas > .offcanvas-body {
+height: auto;
+min-height: 100%;
+}
+.admin-offcanvas > .offcanvas-body {
+display: block;
+overflow: visible;
+}
+.admin-topbar {
+padding-inline: 1.5rem;
+}
 }
 
 /* --- 3. Dưới lg: menu và nội dung xếp thành hai dòng –

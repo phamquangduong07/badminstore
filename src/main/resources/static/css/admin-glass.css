@@ -961,3 +961,24 @@ html .vglass .vg-customer-empty { padding: .8rem .4rem; color: var(--vg-muted); 
     html .vglass .vg-customer-mail { grid-area: mail; }
     html .vglass .vg-customer-phone { grid-area: phone; }
 }
+/* =========================================================================
+   Sidebar tràn: thẻ kính cao theo nội dung + thanh cuộn riêng cho .admin-shell
+   (shell giờ là vùng cuộn khi menu dài hơn màn hình).
+   ========================================================================= */
+html .admin-sidebar { height: auto; }
+
+html .admin-shell {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(126, 208, 165, .45) transparent;
+}
+html .admin-shell::-webkit-scrollbar { width: 8px; }
+html .admin-shell::-webkit-scrollbar-track { background: transparent; }
+html .admin-shell::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(126, 208, 165, .38);
+}
+html .admin-shell::-webkit-scrollbar-thumb:hover { background: rgba(126, 208, 165, .65); }
+
+html:not([data-bs-theme="dark"]) .admin-shell { scrollbar-color: rgba(15, 138, 95, .45) transparent; }
+html:not([data-bs-theme="dark"]) .admin-shell::-webkit-scrollbar-thumb { background: rgba(15, 138, 95, .35); }
+html:not([data-bs-theme="dark"]) .admin-shell::-webkit-scrollbar-thumb:hover { background: rgba(15, 138, 95, .6); }
