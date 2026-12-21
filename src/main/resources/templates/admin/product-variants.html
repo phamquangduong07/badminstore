@@ -125,11 +125,12 @@
                     th:attr="data-search=${product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize + ' ' + (variant.status.name() == 'ACTIVE' ? 'Đang bán' : 'Ngừng bán')}">
                     <td class="text-center">
                         <input class="form-check-input" type="checkbox" form="bulkPriceForm" name="variantIds"
-                               th:value="${variant.id}" th:aria-label="${'Chọn biến thể ' + variant.sku}">
+                                                         th:value="${variant.id}"
+                               th:aria-label="${'Chọn ' + product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize}">
                     </td>
                     <td>
                         <img th:if="${variant.imageUrl != null}" th:src="@{${variant.imageUrl}}"
-                             th:alt="${'Ảnh biến thể ' + variant.sku}"
+                                                   th:alt="${'Ảnh ' + product.productCode + ' ' + variant.color}"
                              class="admin-thumb border" loading="lazy">
                         <span th:unless="${variant.imageUrl != null}" class="admin-thumb-empty" aria-hidden="true">
                             <i class="bi bi-image" aria-hidden="true"></i>
@@ -168,9 +169,8 @@
                             </a>
                             <form th:action="@{/admin/san-pham/{id}/bien-the/{variantId}/doi-trang-thai(id=${product.id}, variantId=${variant.id})}"
                                   method="post" class="d-inline"
-                                  th:data-confirm="${variant.status.name() == 'ACTIVE'}
-                                          ? 'Ngừng bán biến thể ' + ${variant.sku} + '?'
-                                          : 'Mở bán lại biến thể ' + ${variant.sku} + '?'">
+                                                          th:data-confirm="${(variant.status.name() == 'ACTIVE' ? 'Ngừng bán ' : 'Mở bán lại ')
+                                          + product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize + '?'}">
                                 <button class="btn btn-sm"
                                         th:classappend="${variant.status.name() == 'ACTIVE'}
                                                 ? 'btn-outline-secondary' : 'btn-outline-success'"
@@ -179,9 +179,9 @@
                             </form>
                             <form th:action="@{/admin/san-pham/{id}/bien-the/{variantId}/xoa(id=${product.id}, variantId=${variant.id})}"
                                   method="post" class="d-inline"
-                                  th:data-confirm="${'Xoá biến thể ' + variant.sku + '? Chỉ xoá được khi biến thể chưa từng có trong đơn hàng.'}">
+                                                        th:data-confirm="${'Xoá ' + product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize + '? Chỉ xoá được khi chưa từng có trong đơn hàng.'}">
                                 <button class="btn btn-sm btn-outline-danger" type="submit"
-                                        th:aria-label="|Xoá biến thể ${variant.sku}|">
+                                        th:aria-label="${'Xoá ' + product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize}">
                                     <i class="bi bi-trash3" aria-hidden="true"></i>
                                 </button>
                             </form>

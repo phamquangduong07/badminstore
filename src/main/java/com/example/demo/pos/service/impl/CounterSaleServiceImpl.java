@@ -139,7 +139,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
                 Optional<ProductVariant> found = productVariantRepository.findBySkuWithProduct(sku);
                 if (found.isEmpty()) {
                     lines.add(new PosPriceResult.LineView(sku, quantity, null, null, null, null, null, 0, null,
-                            "Không tìm thấy SKU \"" + sku + "\" trong hệ thống."));
+                            "Không tìm thấy sản phẩm với mã \"" + sku + "\" trong hệ thống."));
                     continue;
                 }
                 ProductVariant variant = found.get();

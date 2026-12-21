@@ -21,9 +21,13 @@ import org.springframework.web.multipart.MultipartFile;
 @Setter
 public class VariantForm {
 
-    @NotBlank(message = "Vui lòng nhập SKU.")
-    @Size(max = 50, message = "SKU tối đa 50 ký tự.")
-    @Pattern(regexp = "[A-Za-z0-9_-]+", message = "SKU chỉ gồm chữ, số, gạch ngang hoặc gạch dưới.")
+    /**
+     * Mã nội bộ của biến thể. Admin KHÔNG nhập nữa: để trống thì Service tự sinh
+     * từ mã sản phẩm + số thứ tự (YX-AX100ZZ-01). Vẫn nhận giá trị có sẵn khi sửa
+     * hoặc khi lô sinh sẵn ở trình duyệt.
+     */
+    @Size(max = 50, message = "Mã nội bộ tối đa 50 ký tự.")
+    @Pattern(regexp = "^$|[A-Za-z0-9_-]+", message = "Mã nội bộ chỉ gồm chữ, số, gạch ngang hoặc gạch dưới.")
     private String sku;
 
     @NotBlank(message = "Vui lòng nhập màu sắc.")

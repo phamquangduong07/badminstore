@@ -227,7 +227,6 @@ public class AdminProductController {
     public String variantCreateForm(@PathVariable("id") Integer id, Model model) {
         Product product = adminProductService.requireProduct(id);
         VariantForm form = new VariantForm();
-        form.setSku(product.getProductCode() + "-");
         prepareVariantForm(model, product, form, null);
         return "admin/variant-form";
     }

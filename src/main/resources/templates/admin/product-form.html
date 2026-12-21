@@ -48,7 +48,7 @@
                                    maxlength="30" required placeholder="YX-AX100ZZ">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('productCode')}"
                                  th:errors="*{productCode}">Mã không hợp lệ</div>
-                            <div class="form-text">Hệ thống tự viết hoa; mã dùng làm tiền tố SKU biến thể.</div>
+                                                   <div class="form-text">Hệ thống tự viết hoa. Mã này dùng chung cho mọi biến thể của sản phẩm.</div>
                         </div>
                         <div class="col-sm-7">
                             <label class="form-label" for="name">Tên sản phẩm <span class="text-danger">*</span></label>
@@ -151,7 +151,7 @@
                                  th:errors="*{maxTensionKg}">Mức căng không hợp lệ</div>
                         </div>
                         <div class="col-sm-6">  
-                            <label class="form-label" for="frameMaterial">Chất liệu khung</label>
+                            <label class="form-label" for="frameMaterialId">Chất liệu khung</label>
                                                                             <select class="form-select" id="frameMaterial" th:field="*{frameMaterialId}"
                                     th:classappend="${#fields.hasErrors('frameMaterialId')} ? 'is-invalid'"
                                     th:aria-invalid="${#fields.hasErrors('frameMaterialId')}">

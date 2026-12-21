@@ -76,7 +76,7 @@
                                     <div>
                                         <div class="fw-semibold" th:text="${item.productName}">Tên vợt</div>
                                         <div class="small text-muted"
-                                             th:text="|${item.color} · ${item.weightClass} · ${item.gripSize} · SKU ${item.sku}|">
+                                                                                     th:text="|${item.color} · ${item.weightClass} · ${item.gripSize} · Mã SP ${item.productVariant.product.productCode}|">
                                             Phiên bản
                                         </div>
                                         <div class="small mt-1" th:if="${detail.order.orderStatus.name() == 'PENDING'}">

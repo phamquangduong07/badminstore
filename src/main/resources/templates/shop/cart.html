@@ -21,9 +21,9 @@
         <h1 class="page-title mb-0"><i class="bi bi-cart3 text-primary" aria-hidden="true"></i> Giỏ hàng của bạn</h1>
         <!-- Bộ lọc client (cart.js bật khi chạy JS; không JS thì ẩn, bảng hiện đủ) -->
         <div class="d-flex flex-wrap gap-2" data-cart-tools hidden>
-            <label class="visually-hidden" for="cartFilterKeyword">Lọc theo tên hoặc SKU</label>
+                  <label class="visually-hidden" for="cartFilterKeyword">Lọc theo tên hoặc mã sản phẩm</label>
             <input class="form-control form-control-sm cart-filter-input" type="search" id="cartFilterKeyword"
-                   placeholder="Lọc tên / SKU…" maxlength="100" data-cart-filter-keyword>
+                   placeholder="Lọc tên / mã sản phẩm…" maxlength="100" data-cart-filter-keyword>
                   <th:block th:if="${cart.hasIssues}">
                 <label class="visually-hidden" for="cartFilterStatus">Lọc theo tình trạng</label>
                 <select class="form-select form-select-sm cart-filter-input" id="cartFilterStatus" data-cart-filter-status>
@@ -122,7 +122,7 @@
                             data-cart-row
                             th:attr="data-price=${line.price},data-total=${line.lineTotal},
                                      data-available=${line.available} ? '1' : '0',
-                                     data-search=${#strings.toLowerCase(line.productName + ' ' + line.sku)}">
+                                                          data-search=${#strings.toLowerCase(line.productName + ' ' + line.productCode + ' ' + line.variantLabel)}">
                             <td class="cart-col-check" data-label="Chọn">
                                 <input class="form-check-input" type="checkbox" data-cart-check
                                        th:value="${line.cartItemId}"
@@ -139,7 +139,7 @@
                                            th:href="@{/san-pham/{id}(id=${line.productId})}"
                                            th:text="${line.productName}">Tên vợt</a>
                                         <div class="small text-muted"
-                                             th:text="|${line.variantLabel} · SKU ${line.sku}|">Phiên bản</div>
+                                                                                     th:text="|${line.variantLabel} · Mã SP ${line.productCode}|">Phiên bản</div>
                                         <span class="badge badge-soft-danger mt-1" th:if="${line.issue != null}"
                                               th:text="${line.issue}">Lỗi</span>
                                         <span class="badge badge-soft-success mt-1" th:if="${line.available}"

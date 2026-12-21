@@ -1,5 +1,5 @@
 /* BadStore – màn hình BÁN HÀNG TẠI QUẦY (POS)
-   Nguyên tắc: trình duyệt chỉ giữ danh sách SKU + số lượng, còn GIÁ – GIẢM GIÁ – TỒN KHO
+   Nguyên tắc: trình duyệt chỉ giữ mã biến thể nội bộ + số lượng, còn GIÁ – GIẢM GIÁ – TỒN KHO
    luôn do server trả về qua /admin/ban-hang/tinh-tien (không tin số tiền từ client). */
 (function () {
     'use strict';
@@ -55,7 +55,7 @@
     };
 
     var state = {
-        lines: [],       // { sku, quantity, productName, variantLabel, unitPrice, lineTotal, stock, error }
+              lines: [],       // { sku, productCode, quantity, productName, variantLabel, unitPrice, lineTotal, stock, error }
         subtotal: 0,
         discount: 0,
         total: 0,
@@ -1187,7 +1187,7 @@
         });
     }
 
-    // F2: quay nhanh về ô quét SKU khi nhân viên đang thao tác ở cột hoá đơn.
+    // F2: quay nhanh về ô tìm sản phẩm khi nhân viên đang thao tác ở cột hoá đơn.
     document.addEventListener('keydown', function (event) {
         if (event.key !== 'F2') {
             return;
@@ -1215,7 +1215,7 @@
         }
         state.lines.forEach(function (line) {
             if (line.error) {
-                problems.push('SKU ' + line.sku + ': ' + line.error);
+                       problems.push((line.productCode || line.sku) + ' ' + (line.variantLabel || '') + ': ' + line.error);
             }
         });
         if (state.voucherError) {

@@ -110,7 +110,7 @@
                 <table class="table table-sm align-middle mb-0">
                     <thead>
                     <tr>
-                        <th>SKU <span class="text-danger">*</span></th>
+                                               <th class="d-none">Mã nội bộ</th>
                         <th>Màu <span class="text-danger">*</span></th>
                         <th>Trọng lượng <span class="text-danger">*</span></th>
                         <th>Cỡ cán <span class="text-danger">*</span></th>
@@ -124,8 +124,8 @@
                     </thead>
                     <tbody id="variantRows">
                     <tr class="variant-line" th:each="row, stat : *{rows}">
-                        <td><input class="form-control form-control-sm text-uppercase" data-field="sku"
-                                   th:field="*{rows[__${stat.index}__].sku}" maxlength="50" required></td>
+                                           <td class="d-none"><input class="form-control form-control-sm text-uppercase" data-field="sku"
+                                   th:field="*{rows[__${stat.index}__].sku}" maxlength="50"></td>
                         <td><input class="form-control form-control-sm" data-field="color" data-quick="color" data-capitalize
                                    th:field="*{rows[__${stat.index}__].color}" maxlength="50" required></td>
                         <td>
@@ -201,7 +201,7 @@
 
     <template id="variant-line-template">
         <tr class="variant-line">
-            <td><input class="form-control form-control-sm text-uppercase" data-field="sku" maxlength="50" required></td>
+                     <td class="d-none"><input class="form-control form-control-sm text-uppercase" data-field="sku" maxlength="50"></td>
             <td><input class="form-control form-control-sm" data-field="color" data-quick="color" data-capitalize maxlength="50" required></td>
             <td>
                 <select class="form-select form-select-sm" data-field="weightClass" required>
@@ -573,7 +573,7 @@
                     var imgUrl = field(tr, 'imageUrl').value.trim();
                     var imgFile = field(tr, 'imageFile').files[0];
                     var msg = null, focusEl = null;
-                    if (!sku || !/^[A-Za-z0-9_-]{1,50}$/.test(sku)) { msg = label + 'SKU chỉ gồm chữ, số, gạch ngang/dưới, tối đa 50 ký tự.'; focusEl = field(tr, 'sku'); }
+                                  if (sku && !/^[A-Za-z0-9_-]{1,50}$/.test(sku)) { msg = label + 'mã nội bộ chỉ gồm chữ, số, gạch ngang/dưới, tối đa 50 ký tự.'; focusEl = field(tr, 'color'); }
                     else if (!color) { msg = label + 'chưa nhập màu sắc.'; focusEl = field(tr, 'color'); }
                     else if (!w) { msg = label + 'chưa chọn trọng lượng.'; focusEl = field(tr, 'weightClass'); }
                     else if (!g) { msg = label + 'chưa chọn cỡ cán.'; focusEl = field(tr, 'gripSize'); }
@@ -583,7 +583,7 @@
                     else if (!Number.isInteger(stock) || stock < 0 || stock > 100000) { msg = label + 'tồn kho phải là số nguyên 0–100000.'; focusEl = field(tr, 'stockQuantity'); }
                     else if (imgUrl.length > 500) { msg = label + 'đường dẫn ảnh tối đa 500 ký tự.'; focusEl = tr.querySelector('.vg-img-btn'); }
                     else if (imgFile && imgFile.size > 5 * 1024 * 1024) { msg = label + 'ảnh vượt quá 5 MB.'; focusEl = tr.querySelector('.vg-img-btn'); }
-                    else if (seenSku[sku.toUpperCase()]) { msg = label + 'SKU "' + sku + '" bị lặp trong bảng.'; focusEl = field(tr, 'sku'); }
+                                 else if (sku && seenSku[sku.toUpperCase()]) { msg = label + 'mã nội bộ "' + sku + '" bị lặp trong bảng.'; focusEl = field(tr, 'color'); }
                     else if (seenCombo[comboKey(color, w, g)]) { msg = label + 'tổ hợp màu/trọng lượng/cỡ cán bị lặp trong bảng.'; focusEl = field(tr, 'color'); }
                     if (msg) {
                         e.preventDefault(); e.stopImmediatePropagation();
@@ -596,7 +596,7 @@
                     }
                     field(tr, 'price').value = String(price);
                     if (original != null) { field(tr, 'originalPrice').value = String(original); }
-                    seenSku[sku.toUpperCase()] = true;
+                                    if (sku) { seenSku[sku.toUpperCase()] = true; }
                     seenCombo[comboKey(color, w, g)] = true;
                 }
             }, true);

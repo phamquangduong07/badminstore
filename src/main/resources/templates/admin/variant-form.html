@@ -47,14 +47,15 @@
                 <div class="card-soft">
                     <div class="card-header fw-semibold"><i class="bi bi-upc-scan" aria-hidden="true"></i> Nhận diện biến thể</div>
                     <div class="card-body row g-3">
-                        <div class="col-sm-6">
-                            <label class="form-label" for="sku">SKU <span class="text-danger">*</span></label>
-                            <input class="form-control text-uppercase" id="sku" th:field="*{sku}"
-                                   th:classappend="${#fields.hasErrors('sku')} ? 'is-invalid'" th:aria-invalid="${#fields.hasErrors('sku')}"
-                                   maxlength="50" required placeholder="YX-AX100ZZ-01">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('sku')}"
-                                 th:errors="*{sku}">SKU không hợp lệ</div>
-                            <div class="form-text">Duy nhất trong toàn hệ thống, dùng để tra cứu và trừ kho.</div>
+                                           <div class="col-sm-6">
+                            <label class="form-label" for="productCodeView">Mã sản phẩm</label>
+                            <input class="form-control text-uppercase" id="productCodeView"
+                                   th:value="${product.productCode}" readonly tabindex="-1">
+                            <!-- Mã nội bộ: admin không thấy, server tự sinh khi thêm mới, giữ nguyên khi sửa. -->
+                            <input type="hidden" id="sku" th:field="*{sku}">
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('sku')}"
+                                 th:errors="*{sku}">Mã không hợp lệ</div>
+                            <div class="form-text">Mã sản phẩm dùng chung cho mọi phiên bản của mẫu vợt này.</div>
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="color">Màu sắc <span class="text-danger">*</span></label>
@@ -98,8 +99,8 @@
                         </div>
                         <div class="col-12">
                             <div class="form-text">
-                                SKU là duy nhất trong toàn hệ thống; mỗi tổ hợp màu × trọng lượng × cỡ cán
-                                chỉ được tạo một lần cho một sản phẩm.
+                                                           Mỗi tổ hợp màu × trọng lượng × cỡ cán chỉ được tạo một lần
+                                cho một sản phẩm.
                             </div>
                         </div>
                     </div>
@@ -112,7 +113,7 @@
                     <div class="card-body row g-3">
                         <div class="col-12" th:if="${form.imageUrl != null}">
                             <div class="text-center">
-                                <img th:src="@{${form.imageUrl}}" th:alt="|Ảnh hiện tại của biến thể ${form.sku}|"
+                                                            <img th:src="@{${form.imageUrl}}" th:alt="|Ảnh hiện tại của ${product.productCode}|"
                                      class="img-preview border rounded bg-white p-2" loading="lazy">
                             </div>
                             <div class="form-check mt-2" th:if="${variantId != null}">

@@ -211,11 +211,12 @@ public class AdminProductServiceImpl implements AdminProductService {
     @Override
     @Transactional
     public ProductVariant createVariant(Integer productId, VariantForm form) {
-        // Validate dữ liệu form TRƯỚC khi truy vấn sản phẩm: dữ liệu sai không cần chạm CSDL.
+        // Cần sản phẩm TRƯỚC để sinh mã nội bộ từ mã sản phẩm khi admin không nhập.
+        Product product = requireProduct(productId);
         ProductVariant variant = new ProductVariant();
-        variant.setSku(normalizeCode(form.getSku()));
+        variant.setSku(resolveNewSku(form.getSku(), product, Set.of()));
         applyVariantForm(variant, form);
-        variant.setProduct(requireProduct(productId));
+        variant.setProduct(product);
         requireFreeSku(variant);
         requireFreeCombination(variant, false);
         // Chỉ lưu file sau khi mọi kiểm tra hợp lệ để tránh file rác khi form sai.
@@ -228,7 +229,9 @@ public class AdminProductServiceImpl implements AdminProductService {
     public ProductVariant updateVariant(Integer productId, Integer variantId, VariantForm form) {
         ProductVariant variant = requireVariant(productId, variantId);
         String oldImageUrl = variant.getImageUrl();
-        variant.setSku(normalizeCode(form.getSku()));
+        // Mã nội bộ không đổi khi sửa: ô ẩn có thể trống, giữ mã cũ để không phá khoá ngoại.
+        variant.setSku(form.getSku() == null || form.getSku().isBlank()
+                ? variant.getSku() : normalizeCode(form.getSku()));
         applyVariantForm(variant, form);
         requireFreeSku(variant);
         requireFreeCombination(variant, true);
@@ -297,7 +300,7 @@ public class AdminProductServiceImpl implements AdminProductService {
                     throw new BusinessException("dòng đang trống, hãy điền đủ thông tin hoặc xoá dòng này.");
                 }
                 ProductVariant variant = new ProductVariant();
-                variant.setSku(normalizeCode(row.getSku()));
+                variant.setSku(resolveNewSku(row.getSku(), product, seenSkus));
                 applyVariantForm(variant, row);
                 variant.setProduct(product);
 
@@ -604,6 +607,30 @@ public class AdminProductServiceImpl implements AdminProductService {
                 .orElse(null);
         long totalStock = sellable.stream().mapToLong(ProductVariant::getStockQuantity).sum();
         return new ProductRow(product, minPrice, totalStock, sellable.size(), thumbnailUrl);
+    }
+
+    /**
+     * Mã nội bộ của biến thể mới. Admin nhập thì dùng (chuẩn hoá như cũ);
+     * để trống thì sinh "MÃ-SẢN-PHẨM-NN" với NN là số nhỏ nhất chưa bị chiếm.
+     * Kiểm tra cả CSDL (existsBySku) lẫn các dòng đã chuẩn bị trong lô, nên
+     * không thể trùng — kể cả khi 40 dòng cùng lưu một lần.
+     */
+    private String resolveNewSku(String rawSku, Product product, Set<String> takenInBatch) {
+        if (rawSku != null && !rawSku.isBlank()) {
+            return normalizeCode(rawSku);
+        }
+        String prefix = normalizeCode(product.getProductCode()) + "-";
+        for (int i = 1; i <= 999; i++) {
+            String candidate = prefix + (i < 10 ? "0" + i : String.valueOf(i));
+            if (candidate.length() > 50) {
+                break;
+            }
+            if (!takenInBatch.contains(candidate) && !productVariantRepository.existsBySku(candidate)) {
+                return candidate;
+            }
+        }
+        throw new BusinessException("Không sinh được mã nội bộ cho sản phẩm \""
+                + product.getProductCode() + "\". Mã sản phẩm quá dài hoặc đã hết dải số.");
     }
 
     private String normalizeCode(String rawCode) {
