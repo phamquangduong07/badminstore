@@ -138,7 +138,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
                 int quantity = Math.max(1, line.quantity());
                 Optional<ProductVariant> found = productVariantRepository.findBySkuWithProduct(sku);
                 if (found.isEmpty()) {
-                    lines.add(new PosPriceResult.LineView(sku, quantity, null, null, null, null, 0, null,
+                    lines.add(new PosPriceResult.LineView(sku, quantity, null, null, null, null, null, 0, null,
                             "Không tìm thấy SKU \"" + sku + "\" trong hệ thống."));
                     continue;
                 }
@@ -154,6 +154,7 @@ public class CounterSaleServiceImpl implements CounterSaleService {
                     subtotal = subtotal.add(lineTotal);
                 }
                 lines.add(new PosPriceResult.LineView(sku, quantity, variant.getProduct().getName(),
+                        variant.getProduct().getProductCode(),
                         variant.getColor() + " / " + variant.getWeightClass() + " / " + variant.getGripSize(),
                         variant.getPrice(), lineTotal, variant.getStockQuantity(), variant.getImageUrl(), error));
             }

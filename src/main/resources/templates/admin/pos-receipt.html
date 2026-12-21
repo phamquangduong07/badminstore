@@ -107,10 +107,10 @@
                 <tr th:each="item : ${detail.order.items}">
                     <td>
                         <div th:text="${item.productName}">Tên vợt</div>
-                        <div class="small text-muted"
-                             th:text="|${item.color} / ${item.weightClass} / ${item.gripSize} · SKU ${item.sku}|">
-                            Phiên bản
-                        </div>
+                      <div class="small text-muted"
+th:text="|${item.productVariant.product.productCode} · ${item.color} / ${item.weightClass} / ${item.gripSize}|">
+Phiên bản
+</div>
                     </td>
                     <td class="text-center" th:text="${item.quantity}">1</td>
                     <td class="text-end" th:insert="~{fragments/common :: money(${item.unitPrice})}">0 ₫</td>

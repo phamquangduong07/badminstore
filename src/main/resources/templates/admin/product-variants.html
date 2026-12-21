@@ -88,9 +88,9 @@
         </form>
 
            <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom" data-variant-tools hidden>
-            <label class="visually-hidden" for="variantSearch">Tìm biến thể theo SKU, màu, trọng lượng, cỡ cán</label>
+            <label class="visually-hidden" for="variantSearch">Tìm biến thể theo mã sản phẩm, màu, trọng lượng, cỡ cán</label>
             <input class="form-control form-control-sm variant-filter-input" id="variantSearch"
-                   type="search" autocomplete="off" placeholder="Lọc nhanh: SKU, màu, 3U, G5…">
+                   type="search" autocomplete="off" placeholder="Lọc nhanh: mã sản phẩm, màu, 3U, G5…">
             <button class="btn btn-sm btn-outline-primary" type="button" data-variant-pick-all>
                 <i class="bi bi-check2-all" aria-hidden="true"></i> Chọn tất cả
             </button>
@@ -109,7 +109,7 @@
                                aria-label="Chọn tất cả biến thể đang hiện trên trang này">
                     </th>
                     <th scope="col" class="col-thumb">Ảnh</th>
-                    <th scope="col">SKU</th>
+             <th scope="col">Mã sản phẩm</th>
                     <th scope="col">Màu sắc</th>
                     <th scope="col">Trọng lượng</th>
                     <th scope="col">Cỡ cán</th>
@@ -122,7 +122,7 @@
                 </thead>
                 <tbody>
                              <tr th:each="variant : ${variants}" data-variant-row
-                    th:attr="data-search=${variant.sku + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize + ' ' + (variant.status.name() == 'ACTIVE' ? 'Đang bán' : 'Ngừng bán')}">
+                    th:attr="data-search=${product.productCode + ' ' + variant.color + ' ' + variant.weightClass + ' ' + variant.gripSize + ' ' + (variant.status.name() == 'ACTIVE' ? 'Đang bán' : 'Ngừng bán')}">
                     <td class="text-center">
                         <input class="form-check-input" type="checkbox" form="bulkPriceForm" name="variantIds"
                                th:value="${variant.id}" th:aria-label="${'Chọn biến thể ' + variant.sku}">
@@ -135,7 +135,7 @@
                             <i class="bi bi-image" aria-hidden="true"></i>
                         </span>
                     </td>
-                              <td class="fw-semibold vg-sku" th:title="${variant.sku}" th:text="${variant.sku}">SKU</td>
+                              <td class="fw-semibold" th:text="${product.productCode}">MÃ-SP</td>
                     <td th:text="${variant.color}">Màu</td>
                     <td th:text="${variant.weightClass}">4U</td>
                     <td th:text="${variant.gripSize}">G5</td>

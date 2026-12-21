@@ -224,7 +224,8 @@
             var body = el('div', 'pos-result-body');
             body.appendChild(el('div', 'pos-result-name', product.productName));
             body.appendChild(el('div', 'pos-result-meta small text-muted', product.variantLabel));
-            body.appendChild(el('div', 'pos-result-meta small text-muted', 'SKU ' + product.sku));
+           body.appendChild(el('div', 'pos-result-meta small text-muted',
+'Mã SP: ' + (product.productCode || '—')));
             card.appendChild(body);
 
             var side = el('div', 'pos-result-side');
@@ -249,14 +250,16 @@
             return line.sku === product.sku;
         })[0];
         var index;
-        if (existing) {
+            if (existing) {
             existing.quantity = existing.quantity + 1;
+            existing.productCode = existing.productCode || product.productCode;
             index = state.lines.indexOf(existing);
         } else {
             state.lines.push({
                 sku: product.sku,
                 quantity: 1,
                 productName: product.productName,
+                productCode: product.productCode,
                 variantLabel: product.variantLabel,
                 unitPrice: product.price,
                 lineTotal: product.price,
@@ -315,7 +318,13 @@
 
             var main = el('div', 'pos-line-main');
             main.appendChild(el('div', 'pos-line-name fw-semibold', line.productName || line.sku));
-            main.appendChild(el('div', 'small text-muted', (line.variantLabel || '') + ' · SKU ' + line.sku));
+                        /* Mã sản phẩm thường, không phải SKU kho. SKU chỉ còn ở aria-label + ô ẩn. */
+            var metaText = (line.productCode ? line.productCode + ' · ' : '') + (line.variantLabel || '');
+            if (metaText) {
+                main.appendChild(el('div', 'small text-muted', metaText));
+            } else if (!line.error) {
+                main.appendChild(el('div', 'small text-muted', 'Đang tải thông tin sản phẩm…'));
+            }
             if (line.error) {
                 main.appendChild(el('div', 'small text-danger', line.error));
             } else if (line.stock != null) {
@@ -521,7 +530,8 @@
                     return;
                 }
                 line.quantity = view.quantity;
-                line.productName = view.productName || line.productName;
+                               line.productName = view.productName || line.productName;
+                line.productCode = view.productCode || line.productCode;
                 line.variantLabel = view.variantLabel || line.variantLabel;
                 line.unitPrice = view.unitPrice;
                 line.lineTotal = view.lineTotal;
@@ -1300,7 +1310,8 @@
             state.lines.push({
                 sku: holder.getAttribute('data-sku'),
                 quantity: parseInt(holder.getAttribute('data-quantity') || '1', 10),
-                productName: holder.getAttribute('data-sku'),
+                            productName: holder.getAttribute('data-sku'),
+                productCode: null,
                 variantLabel: '',
                 unitPrice: null,
                 lineTotal: null,
