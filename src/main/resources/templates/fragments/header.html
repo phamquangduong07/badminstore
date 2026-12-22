@@ -157,9 +157,7 @@
                                                                         <span class="badge text-bg-primary mt-1"
                                           th:text="${#authentication.principal.role.label}">Khách hàng</span>
                                 </li>
-                                <!--/* Tạm ẩn chuyển tài khoản – bỏ comment để bật lại
-<th:block th:replace="~{fragments/account-switcher :: menu}"></th:block>
-*/-->
+                                                 <th:block th:replace="~{fragments/account-switcher :: menu}"></th:block>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <a class="dropdown-item" th:href="@{/tai-khoan}">

@@ -106,11 +106,8 @@
                     </div>
 
                     <h1 class="h3 mb-1" th:text="${product.name}">Tên vợt</h1>
-                    <p class="small text-muted mb-2">
+                                <p class="small text-muted mb-2">
                         Mã sản phẩm: <span th:text="${product.productCode}">SP-001</span>
-                        <span th:if="${initialVariant != null}">
-                            · SKU <span data-pdp-sku th:text="${initialVariant.sku}">SKU</span>
-                        </span>
                     </p>
 
                     <!-- Giá: server render đúng biến thể mặc định, JavaScript đổi theo tổ hợp đang chọn -->
@@ -219,7 +216,7 @@
                                     </th:block>
                                 </div>
                                 <p class="pdp-selector-hint">
-                                    Màu hết hàng được đánh dấu; bạn vẫn xem được giá và SKU của màu đó.
+                                                             Màu hết hàng được đánh dấu; bạn vẫn xem được giá và tình trạng hàng của màu đó.
                                 </p>
                             </fieldset>
   <div class="pdp-selector-pair">
@@ -264,8 +261,8 @@
                             </fieldset>
 </div>
                             <p class="pdp-selection-status" data-pdp-selection-status role="status" aria-live="polite"
-                               th:text="${defaultVariant != null
-                                        ? 'Đang chọn: ' + defaultVariant.label + ' · SKU ' + defaultVariant.sku
+                                                      th:text="${defaultVariant != null
+                                        ? 'Đang chọn: ' + defaultVariant.label
                                         : 'Chưa có phiên bản nào được bán.'}">Đang chọn</p>
                         </div>
 
@@ -464,7 +461,7 @@
                                 <th scope="col">Màu</th>
                                 <th scope="col">Trọng lượng</th>
                                 <th scope="col">Cỡ cán</th>
-                                <th scope="col">Mã SKU</th>
+                         
                                 <th scope="col" class="text-end">Giá bán</th>
                                 <th scope="col" class="text-center">Tình trạng</th>
                                 <th scope="col" class="text-end"><span class="visually-hidden">Thao tác</span></th>
@@ -482,7 +479,7 @@
                                 </td>
                                 <td th:text="${variant.weightClass}">3U</td>
                                 <td th:text="${variant.gripSize}">G5</td>
-                                <td class="text-muted small" th:text="${variant.sku}">SKU</td>
+                 
                                 <td class="text-end">
                                     <span class="price-current" th:insert="~{fragments/common :: money(${variant.price})}">0 ₫</span>
                                     <span class="price-original d-block" th:if="${variant.discounted}"
@@ -503,7 +500,7 @@
                                 </td>
                             </tr>
                             <tr th:if="${variants.isEmpty()}">
-                                <td colspan="7" class="p-0">
+                                                             <td colspan="6" class="p-0">
                                     <div class="empty-state">
                                         <i class="bi bi-box-seam" aria-hidden="true"></i>
                                         <p class="mb-0">Sản phẩm này tạm chưa có phiên bản nào được bán.</p>

@@ -113,8 +113,8 @@
                                             <a class="fw-semibold text-decoration-none"
                                                th:href="@{/san-pham/{id}(id=${item.productVariant.product.id})}"
                                                th:text="${item.productName}">Tên vợt</a>
-                                            <div class="small text-muted"
-                                                                          th:text="|${item.color} · ${item.weightClass} · ${item.gripSize} · Mã SP ${item.productVariant.product.productCode}|"></div>
+                                                                                    <div class="small text-muted"
+                                                 th:text="|${item.color} · ${item.weightClass} · ${item.gripSize} · Mã SP ${item.productVariant.product.productCode}|">
                                                 Phiên bản
                                             </div>
                                         </div>

@@ -399,9 +399,11 @@
                 quantity.disabled = outOfStock;
             }
 
-            if (statusBox) {
+                     if (statusBox) {
+                // Chỉ màu · trọng lượng · cỡ cán. Mã sản phẩm đã hiện ở đầu khối mua hàng;
+                // sku là khoá nội bộ, không hiển thị cho khách.
                 statusBox.textContent = 'Đang chọn: ' + variant.color + ' · ' + variant.weight + ' · '
-                    + variant.grip + ' · SKU ' + variant.sku;
+                    + variant.grip;
             }
             setUnavailable(outOfStock, 'Phiên bản ' + variant.color + ' · ' + variant.weight + ' · '
                 + variant.grip + ' đã hết hàng. Vui lòng chọn phiên bản khác.');

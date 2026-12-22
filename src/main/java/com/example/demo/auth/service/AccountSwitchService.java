@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -29,9 +30,17 @@ public class AccountSwitchService {
 
     private final UserRepository userRepository;
 
+    /**
+     * Bật/tắt chức năng chuyển tài khoản. MẶC ĐỊNH TẮT để buổi trình bày không có nút lạ.
+     * Bật khi test: app.demo.account-switcher=true trong application-local.yml.
+     * Tắt ở đây là tắt CẢ giao diện lẫn endpoint, không chỉ ẩn nút.
+     */
+    @Value("${app.demo.account-switcher:false}")
+    private boolean switcherEnabled;
+
     @SuppressWarnings("unchecked")
     public List<SwitchAccount> list(HttpSession session) {
-        if (session == null) {
+        if (!switcherEnabled || session == null) {
             return List.of();
         }
         Object raw = session.getAttribute(SESSION_KEY);
@@ -40,6 +49,9 @@ public class AccountSwitchService {
 
     /** Ghi nhớ tài khoản đang đăng nhập. Gọi mỗi lần tải trang nên phải rẻ và không ghi trùng. */
     public List<SwitchAccount> remember(HttpSession session, CustomUserDetails principal) {
+        if (!switcherEnabled) {
+            return List.of();
+        }
         if (session == null || principal == null || principal.getUserId() == null) {
             return list(session);
         }
@@ -56,6 +68,9 @@ public class AccountSwitchService {
      * Trả về entity mới đọc để nơi gọi dựng lại principal theo vai trò/trạng thái hiện tại.
      */
     public User requireSwitchable(HttpSession session, Integer userId) {
+        if (!switcherEnabled) {
+            throw new BusinessException("Chức năng chuyển tài khoản đang tắt.");
+        }
         boolean remembered = list(session).stream()
                 .anyMatch(item -> Objects.equals(item.getUserId(), userId));
         if (!remembered) {
