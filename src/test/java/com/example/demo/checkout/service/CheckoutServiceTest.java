@@ -217,8 +217,8 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("Đơn ≥ 5.000.000 ₫ khi GHN bật: địa chỉ GHN không nhận ⇒ vẫn chặn đặt hàng dù miễn phí ship")
-    void placeOrder_freeShippingStillRequiresValidGhnAddress() {
+    @DisplayName("Đơn ≥ 5.000.000 ₫ khi GHN bật: địa chỉ GHN không nhận ⇒ vẫn chặn đặt hàng")
+    void placeOrder_bigOrderStillRequiresValidGhnAddress() {
         CartItem cartItem = cartItem(50, variant(11, 10, "3000000"), 2);   // 6.000.000
         UserAddress address = newModelAddress();
         when(ghnAddressService.isShippingAvailable()).thenReturn(true);
@@ -239,8 +239,8 @@ class CheckoutServiceTest {
     }
 
     @Test
-    @DisplayName("Đơn ≥ 5.000.000 ₫ khi GHN bật + địa chỉ mới hợp lệ ⇒ đặt được, phí ship 0 ₫")
-    void placeOrder_freeShippingWithValidGhnAddress() {
+    @DisplayName("Đơn ≥ 5.000.000 ₫ khi GHN bật + địa chỉ mới hợp lệ ⇒ vẫn trả phí ship GHN (không còn miễn phí ship)")
+    void placeOrder_bigOrderStillPaysGhnFee() {
         CartItem cartItem = cartItem(50, variant(11, 10, "3000000"), 2);   // 6.000.000
         UserAddress address = newModelAddress();
         when(ghnAddressService.isShippingAvailable()).thenReturn(true);
@@ -254,15 +254,15 @@ class CheckoutServiceTest {
 
         Order order = checkoutService.placeOrder(USER_ID, form("COD", null));
 
-        assertThat(order.getShippingFee()).isEqualByComparingTo("0");             // GHN báo 45.000 nhưng shop miễn phí
-        assertThat(order.getTotalAmount()).isEqualByComparingTo("6000000");
+        assertThat(order.getShippingFee()).isEqualByComparingTo("45000");         // đúng phí GHN báo, không còn ngưỡng miễn phí
+        assertThat(order.getTotalAmount()).isEqualByComparingTo("6045000");
         assertThat(order.getShippingDistrictId()).isNull();                      // địa chỉ kiểu mới: không có Quận/Huyện
         assertThat(order.getShippingWardCode()).isEqualTo("90816");
     }
 
     @Test
-    @DisplayName("Voucher phần trăm bị cắt theo mức giảm tối đa và đơn lớn được miễn phí ship")
-    void placeOrder_appliesVoucherWithCapAndFreeShipping() {
+    @DisplayName("Voucher phần trăm bị cắt theo mức giảm tối đa; đơn lớn vẫn trả phí ship")
+    void placeOrder_appliesVoucherWithCapAndKeepsShippingFee() {
         CartItem cartItem = cartItem(50, variant(11, 10, "3000000"), 2);   // 6.000.000
         when(cartItemRepository.findCartByUserId(USER_ID)).thenReturn(List.of(cartItem));
         when(addressService.requireOwned(USER_ID, ADDRESS_ID)).thenReturn(address("Trần Thị B", "0912345678"));
@@ -275,9 +275,9 @@ class CheckoutServiceTest {
 
         Order order = checkoutService.placeOrder(USER_ID, form("BANK_TRANSFER", "giam10"));
 
-        assertThat(order.getShippingFee()).isEqualByComparingTo("0");            // ≥ 5.000.000 ⇒ miễn phí ship
+        assertThat(order.getShippingFee()).isEqualByComparingTo("30000");        // GHN tắt ⇒ phí cố định, không còn miễn phí ship
         assertThat(order.getDiscountAmount()).isEqualByComparingTo("200000");    // 10% = 600.000 ⇒ cắt còn 200.000
-        assertThat(order.getTotalAmount()).isEqualByComparingTo("5800000");
+        assertThat(order.getTotalAmount()).isEqualByComparingTo("5830000");
         assertThat(order.getVoucher()).isSameAs(voucher);
         verify(voucherRepository).increaseUsedQuantity(any(), any(LocalDateTime.class));
     }
@@ -371,8 +371,6 @@ class CheckoutServiceTest {
         assertThat(summary.voucher()).isNull();
         assertThat(summary.voucherError()).contains("đã hết lượt sử dụng");
         assertThat(summary.getTotalAmount()).isEqualByComparingTo("3010000");    // 2.980.000 + 30.000 ship
-        assertThat(summary.isFreeShipping()).isFalse();
-        assertThat(summary.getAmountToFreeShipping()).isEqualByComparingTo("2020000");
     }
 
     @Test

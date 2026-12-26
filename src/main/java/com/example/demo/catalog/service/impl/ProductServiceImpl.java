@@ -19,7 +19,6 @@ import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
 import com.example.demo.common.util.ColorNames;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -164,7 +163,6 @@ public class ProductServiceImpl implements ProductService {
             Set<String> weights = new LinkedHashSet<>();
             Set<String> grips = new LinkedHashSet<>();
             Map<String, String> colors = new LinkedHashMap<>();
-            int maxDiscount = 0;
             for (ProductVariant variant : variants) {
                 // Gom màu theo khoá không phân biệt hoa/thường, nhưng hiển thị tên đã chuẩn hoá.
                 String color = ColorNames.normalize(variant.getColor());
@@ -173,31 +171,13 @@ public class ProductServiceImpl implements ProductService {
                 }
                 weights.add(variant.getWeightClass());
                 grips.add(variant.getGripSize());
-                int percent = discountPercent(variant);
-                if (percent > maxDiscount) {
-                    maxDiscount = percent;
-                }
             }
 
             card.setMaxPrice(maxPrice);
             card.setColors(List.copyOf(colors.values()));
             card.setWeightClasses(List.copyOf(weights));
             card.setGripSizes(List.copyOf(grips));
-            card.setDiscountPercent(maxDiscount);
         }
-    }
-
-    /** % giảm của một biến thể, làm tròn giống nhãn hiển thị trên giao diện. */
-    private int discountPercent(ProductVariant variant) {
-        BigDecimal original = variant.getOriginalPrice();
-        BigDecimal price = variant.getPrice();
-        if (original == null || price == null || original.signum() <= 0 || original.compareTo(price) <= 0) {
-            return 0;
-        }
-        return original.subtract(price)
-                .multiply(BigDecimal.valueOf(100))
-                .divide(original, 0, RoundingMode.HALF_UP)
-                .intValue();
     }
 
     /**

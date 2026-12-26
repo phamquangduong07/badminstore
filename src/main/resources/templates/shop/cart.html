@@ -149,8 +149,6 @@
                             </td>
                             <td class="text-end" data-label="Đơn giá">
                                 <span class="fw-semibold" th:insert="~{fragments/common :: money(${line.price})}">0 ₫</span>
-                                <span class="price-original d-block" th:if="${line.discounted}"
-                                      th:insert="~{fragments/common :: money(${line.originalPrice})}">0 ₫</span>
                             </td>
                             <td class="text-center" data-label="Số lượng">
                                 <form th:action="@{/gio-hang/cap-nhat}" method="post" class="cart-qty-form mx-auto">

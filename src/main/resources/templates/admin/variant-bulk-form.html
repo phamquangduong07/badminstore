@@ -58,14 +58,11 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-2" id="genWeights">
                     <button type="button" class="vg-pill" th:each="w : ${weightClasses}"
-                            th:data-value="${w}" th:text="${w}" aria-pressed="false">4U</button>
+                            th:data-value="${w.code}" th:text="${w.code}" aria-pressed="false">4U</button>
                 </div>
                 <div id="vgWeightHintBulk" class="collapse vg-hint-body mb-3">
                     <div class="vg-weight-title">Khối lượng vợt (chưa căng dây, chưa quấn cán)</div>
-                    <div class="vg-weight-row"><span class="vg-weight-u">2U</span><span>90–94 g</span></div>
-                    <div class="vg-weight-row"><span class="vg-weight-u">3U</span><span>85–89 g</span></div>
-                    <div class="vg-weight-row"><span class="vg-weight-u">4U</span><span>80–84 g</span></div>
-                    <div class="vg-weight-row"><span class="vg-weight-u">5U</span><span>75–79 g</span></div>
+                    <div class="vg-weight-row" th:each="w : ${weightClasses}" th:if="${w.weightRange != null and !w.weightRange.isBlank()}"><span class="vg-weight-u" th:text="${w.code}">4U</span><span th:text="${w.weightRange}">80–84 g</span></div>
                     <div class="vg-weight-foot">Số U càng lớn thì vợt càng nhẹ.</div>
                 </div>
                 <span class="form-label d-block">Cỡ cán</span>
@@ -115,7 +112,6 @@
                         <th>Trọng lượng <span class="text-danger">*</span></th>
                         <th>Cỡ cán <span class="text-danger">*</span></th>
                         <th>Giá bán (₫) <span class="text-danger">*</span></th>
-                        <th>Giá gốc (₫)</th>
                         <th>Tồn kho <span class="text-danger">*</span></th>
                         <th>Trạng thái</th>
                         <th class="text-center">Ảnh</th>
@@ -132,7 +128,7 @@
                             <select class="form-select form-select-sm" data-field="weightClass"
                                     th:field="*{rows[__${stat.index}__].weightClass}" required>
                                 <option value="">--</option>
-                                <option th:each="w : ${weightClasses}" th:value="${w}" th:text="${w}">4U</option>
+                                <option th:each="w : ${weightClasses}" th:value="${w.code}" th:text="${w.code}">4U</option>
                             </select>
                         </td>
                         <td>
@@ -144,9 +140,6 @@
                         </td>
                         <td><input class="form-control form-control-sm" data-field="price" type="text" inputmode="decimal"
                                    data-money data-quick="price" th:field="*{rows[__${stat.index}__].price}" required></td>
-                        <td><input class="form-control form-control-sm" data-field="originalPrice" type="text" inputmode="decimal"
-                                   data-money data-hint="Bỏ trống nếu không giảm giá; nếu nhập phải ≥ giá bán."
-                                   th:field="*{rows[__${stat.index}__].originalPrice}"></td>
                         <td><input class="form-control form-control-sm" data-field="stockQuantity" type="number" data-quick="stock"
                                    th:field="*{rows[__${stat.index}__].stockQuantity}" min="0" max="100000" required></td>
                         <td>
@@ -205,7 +198,7 @@
             <td><input class="form-control form-control-sm" data-field="color" data-quick="color" data-capitalize maxlength="50" required></td>
             <td>
                 <select class="form-select form-select-sm" data-field="weightClass" required>
-                    <option value="">--</option><option>2U</option><option>3U</option><option>4U</option><option>5U</option>
+                    <option value="">--</option><option th:each="w : ${weightClasses}" th:value="${w.code}" th:text="${w.code}">4U</option>
                 </select>
             </td>
             <td>
@@ -214,8 +207,6 @@
                 </select>
             </td>
             <td><input class="form-control form-control-sm" data-field="price" type="text" inputmode="decimal" data-money data-quick="price" required></td>
-            <td><input class="form-control form-control-sm" data-field="originalPrice" type="text" inputmode="decimal" data-money
-                       data-hint="Bỏ trống nếu không giảm giá; nếu nhập phải ≥ giá bán."></td>
             <td><input class="form-control form-control-sm" data-field="stockQuantity" type="number" data-quick="stock" min="0" max="100000" value="0" required></td>
             <td>
                 <select class="form-select form-select-sm" data-field="status">
@@ -527,7 +518,7 @@
                 var list = rows().filter(function (tr) {
                     var f = field(tr, 'imageFile');
                     var untouched = field(tr, 'sku').value.trim() === '' && field(tr, 'color').value.trim() === '' &&
-                        field(tr, 'price').value.trim() === '' && field(tr, 'originalPrice').value.trim() === '' &&
+                        field(tr, 'price').value.trim() === '' &&
                         field(tr, 'weightClass').value === '' && field(tr, 'gripSize').value === '' &&
                         field(tr, 'imageUrl').value.trim() === '' && !(f.files && f.files.length);
                                    if (untouched) { tr.remove(); return false; }
@@ -567,8 +558,6 @@
                     var w = field(tr, 'weightClass').value;
                     var g = field(tr, 'gripSize').value;
                     var price = money(field(tr, 'price').value);
-                    var originalRaw = field(tr, 'originalPrice').value;
-                    var original = originalRaw.trim() === '' ? null : money(originalRaw);
                     var stock = Number(field(tr, 'stockQuantity').value);
                     var imgUrl = field(tr, 'imageUrl').value.trim();
                     var imgFile = field(tr, 'imageFile').files[0];
@@ -579,7 +568,6 @@
                     else if (!g) { msg = label + 'chưa chọn cỡ cán.'; focusEl = field(tr, 'gripSize'); }
                     else if (!isFinite(price) || price <= 0) { msg = label + 'giá bán phải lớn hơn 0 (vd: 1m, 500k).'; focusEl = field(tr, 'price'); }
                     else if (price > 100000000) { msg = label + 'giá bán tối đa 100.000.000 ₫.'; focusEl = field(tr, 'price'); }
-                    else if (originalRaw.trim() !== '' && (!isFinite(original) || original < price)) { msg = label + 'giá gốc phải ≥ giá bán.'; focusEl = field(tr, 'originalPrice'); }
                     else if (!Number.isInteger(stock) || stock < 0 || stock > 100000) { msg = label + 'tồn kho phải là số nguyên 0–100000.'; focusEl = field(tr, 'stockQuantity'); }
                     else if (imgUrl.length > 500) { msg = label + 'đường dẫn ảnh tối đa 500 ký tự.'; focusEl = tr.querySelector('.vg-img-btn'); }
                     else if (imgFile && imgFile.size > 5 * 1024 * 1024) { msg = label + 'ảnh vượt quá 5 MB.'; focusEl = tr.querySelector('.vg-img-btn'); }
@@ -595,7 +583,6 @@
                         return;
                     }
                     field(tr, 'price').value = String(price);
-                    if (original != null) { field(tr, 'originalPrice').value = String(original); }
                                     if (sku) { seenSku[sku.toUpperCase()] = true; }
                     seenCombo[comboKey(color, w, g)] = true;
                 }

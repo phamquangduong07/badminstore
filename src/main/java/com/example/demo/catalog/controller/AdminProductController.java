@@ -1,16 +1,12 @@
 package com.example.demo.catalog.controller;
 
-import com.example.demo.catalog.dto.BulkPriceForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.ProductRow;
-import com.example.demo.catalog.dto.ProductSaleForm;
-import com.example.demo.catalog.dto.ProductSaleResult;
 import com.example.demo.catalog.dto.VariantForm;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductImage;
 import com.example.demo.catalog.entity.ProductVariant;
 import com.example.demo.catalog.enums.BalanceType;
-import com.example.demo.catalog.enums.BulkPriceMode;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.enums.ShaftFlexibility;
 import com.example.demo.catalog.enums.VariantStatus;
@@ -73,46 +69,8 @@ public class AdminProductController {
         model.addAttribute("categoryFilter", categoryId);
         model.addAttribute("statusFilter", status);
         model.addAttribute("pageNumbers", Pagination.pageNumbers(products, PAGE_LINK_WINDOW));
-        model.addAttribute("bulkModes", BulkPriceMode.values());
-        if (!model.containsAttribute("saleForm")) {
-            model.addAttribute("saleForm", new ProductSaleForm());
-        }
         model.addAttribute("adminMenu", "products");
         return "admin/products";
-    }
-
-    /**
-     * Áp một mức giảm / bỏ giảm cho MỌI biến thể của nhiều sản phẩm cùng lúc.
-     * Ở ngay trang danh sách nên admin lọc xong là áp được, không phải mở từng sản phẩm.
-     */
-    @PostMapping("/khuyen-mai")
-    public String applySaleToProducts(@ModelAttribute("saleForm") ProductSaleForm form,
-                                      RedirectAttributes redirectAttributes) {
-        try {
-            ProductSaleResult result = adminProductService.applySaleToProducts(form);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã áp giá cho " + result.variantsUpdated() + " biến thể thuộc "
-                            + result.productsTouched() + " sản phẩm."
-                            + (result.productsSkipped() > 0
-                            ? " Bỏ qua " + result.productsSkipped()
-                            + " sản phẩm chưa có biến thể hoặc không có gì thay đổi."
-                            : ""));
-        } catch (BusinessException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-        }
-        if (form.getKeyword() != null && !form.getKeyword().isBlank()) {
-            redirectAttributes.addAttribute("keyword", form.getKeyword());
-        }
-        if (form.getBrandId() != null) {
-            redirectAttributes.addAttribute("brandId", form.getBrandId());
-        }
-        if (form.getCategoryId() != null) {
-            redirectAttributes.addAttribute("categoryId", form.getCategoryId());
-        }
-        if (form.getStatus() != null) {
-            redirectAttributes.addAttribute("status", form.getStatus().name());
-        }
-        return "redirect:/admin/san-pham";
     }
 
     @GetMapping("/tao-moi")
@@ -215,10 +173,6 @@ public class AdminProductController {
         model.addAttribute("product", product);
         model.addAttribute("variants", adminProductService.variantsOf(id));
         model.addAttribute("images", adminProductService.imagesOf(id));
-        model.addAttribute("bulkModes", BulkPriceMode.values());
-        if (!model.containsAttribute("bulkForm")) {
-            model.addAttribute("bulkForm", new BulkPriceForm());
-        }
         model.addAttribute("adminMenu", "products");
         return "admin/product-variants";
     }
@@ -262,7 +216,7 @@ public class AdminProductController {
         if (!model.containsAttribute("bulkForm")) {
             model.addAttribute("bulkForm", new VariantBulkForm());
         }
-        model.addAttribute("weightClasses", List.of("2U", "3U", "4U", "5U"));
+        model.addAttribute("weightClasses", adminProductService.weightClassOptions(null));
         model.addAttribute("gripSizes", List.of("G3", "G4", "G5", "G6"));
         model.addAttribute("variantStatuses", VariantStatus.values());
         model.addAttribute("adminMenu", "products");
@@ -291,7 +245,7 @@ public class AdminProductController {
         }
         model.addAttribute("product", product);
         model.addAttribute("variants", adminProductService.variantsOf(id));
-        model.addAttribute("weightClasses", List.of("2U", "3U", "4U", "5U"));
+        model.addAttribute("weightClasses", adminProductService.weightClassOptions(null));
         model.addAttribute("gripSizes", List.of("G3", "G4", "G5", "G6"));
         model.addAttribute("variantStatuses", VariantStatus.values());
         model.addAttribute("adminMenu", "products");
@@ -328,7 +282,6 @@ public class AdminProductController {
         form.setGripSize(variant.getGripSize());
         form.setImageUrl(variant.getImageUrl());
         form.setPrice(variant.getPrice());
-        form.setOriginalPrice(variant.getOriginalPrice());
         form.setStockQuantity(variant.getStockQuantity());
         form.setStatus(variant.getStatus());
         prepareVariantForm(model, product, form, variantId);
@@ -377,24 +330,6 @@ public class AdminProductController {
                                 RedirectAttributes redirectAttributes) {
         adminProductService.deleteVariant(id, variantId);
         redirectAttributes.addFlashAttribute("successMessage", "Đã xoá biến thể khỏi sản phẩm.");
-        return "redirect:/admin/san-pham/" + id + "/bien-the";
-    }
-
-    /**
-     * Cập nhật giá hàng loạt cho các biến thể được tích chọn (mục 13 – mức Khá).
-     * Lỗi nghiệp vụ hiện ngay trên trang biến thể qua flash để admin nhập lại.
-     */
-    @PostMapping("/{id}/bien-the/cap-nhat-gia")
-    public String updatePricesBulk(@PathVariable("id") Integer id,
-                                   @ModelAttribute("bulkForm") BulkPriceForm form,
-                                   RedirectAttributes redirectAttributes) {
-        try {
-            int updated = adminProductService.updatePricesBulk(id, form);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã cập nhật giá cho " + updated + " biến thể.");
-        } catch (BusinessException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-        }
         return "redirect:/admin/san-pham/" + id + "/bien-the";
     }
 
@@ -454,7 +389,7 @@ public class AdminProductController {
         model.addAttribute("product", product);
         model.addAttribute("variantId", variantId);
         model.addAttribute("variantStatuses", VariantStatus.values());
-        model.addAttribute("weightClasses", List.of("2U", "3U", "4U", "5U"));
+        model.addAttribute("weightClasses", adminProductService.weightClassOptions(form.getWeightClass()));
         model.addAttribute("gripSizes", List.of("G3", "G4", "G5", "G6"));
         model.addAttribute("adminMenu", "products");
     }

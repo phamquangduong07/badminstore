@@ -102,7 +102,6 @@
                            th:href="@{/san-pham(brandId=${product.brand.id})}" th:text="${product.brand.name}">Hãng</a>
                         <a class="badge text-bg-light border text-decoration-none"
                            th:href="@{/san-pham(categoryId=${product.category.id})}" th:text="${product.category.name}">Loại</a>
-                        <span class="badge badge-sale" th:if="${detail.discounted}">Đang giảm giá</span>
                     </div>
 
                     <h1 class="h3 mb-1" th:text="${product.name}">Tên vợt</h1>
@@ -116,12 +115,6 @@
                               th:text="${initialPrice != null}
                                        ? |${#numbers.formatInteger(initialPrice, 0, 'POINT')} ₫|
                                        : 'Liên hệ'">0 ₫</span>
-                        <span class="price-old"
-                              data-pdp-old-price
-                              th:classappend="${initialVariant == null or !initialVariant.discounted} ? 'd-none'"
-                              th:text="${initialVariant != null and initialVariant.discounted}
-                                       ? |${#numbers.formatInteger(initialVariant.originalPrice, 0, 'POINT')} ₫|
-                                       : ''">0 ₫</span>
                     </div>
                     <p class="small text-muted mb-3" th:if="${detail.priceRange}">
                         Giá thay đổi theo phiên bản:
@@ -173,7 +166,6 @@
                                            data-weight=${variant.weightClass},
                                            data-grip=${variant.gripSize},
                                            data-price=${variant.price},
-                                           data-original-price=${variant.originalPrice},
                                            data-stock=${variant.stockQuantity},
                                            data-image=${!#strings.isEmpty(variant.imageUrl) ? variant.imageUrl : detail.getColorImage(variant.color())}"></span>
                         </div>
@@ -482,8 +474,6 @@
                  
                                 <td class="text-end">
                                     <span class="price-current" th:insert="~{fragments/common :: money(${variant.price})}">0 ₫</span>
-                                    <span class="price-original d-block" th:if="${variant.discounted}"
-                                          th:insert="~{fragments/common :: money(${variant.originalPrice})}">0 ₫</span>
                                 </td>
                                 <td class="text-center">
                                     <span class="badge badge-soft-success" th:if="${variant.inStock}"

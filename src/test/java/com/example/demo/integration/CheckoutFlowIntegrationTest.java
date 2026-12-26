@@ -339,6 +339,10 @@ class CheckoutFlowIntegrationTest {
         // Hoàn trả 100%: cộng lại kho, hoàn tiền, trả lượt voucher
         orderService.returnByCustomer(user.getId(), orderId,
                 "Vợt bị lỗi mặt sơn ở phần đầu vợt, tôi xin hoàn trả");
+        // Khách mới gửi yêu cầu: đơn và kho giữ nguyên cho tới khi nhân viên duyệt.
+        assertThat(orderRepository.findById(orderId).orElseThrow().getOrderStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(productVariantRepository.findById(variant.getId()).orElseThrow().getStockQuantity()).isEqualTo(3);
+        orderService.approveRequest(orderId, admin.getId());
 
         Order returned = orderRepository.findById(orderId).orElseThrow();
         assertThat(returned.getOrderStatus()).isEqualTo(OrderStatus.RETURNED);
@@ -347,7 +351,7 @@ class CheckoutFlowIntegrationTest {
         assertThat(paymentRepository.findByOrderId(orderId).orElseThrow().getPaymentStatus())
                 .isEqualTo(PaymentStatus.REFUNDED);
         assertThat(voucherRepository.findById(voucher.getId()).orElseThrow().getUsedQuantity()).isZero();
-        assertThat(historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(orderId)).hasSize(5);
+        assertThat(historyRepository.findByOrderIdOrderByCreatedAtAscIdAsc(orderId)).hasSize(6);   // thêm dòng "gửi yêu cầu"
     }
 
     @Test

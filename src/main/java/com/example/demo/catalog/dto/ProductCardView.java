@@ -12,7 +12,7 @@ import lombok.Setter;
  *
  * Giá hiển thị = giá thấp nhất trong các biến thể đang bán; sản phẩm chưa có biến thể
  * hoặc đã hết hàng thì minPrice/totalStock là null/0 → template hiện "Liên hệ"/"Tạm hết hàng".
- * Các thông tin màu/trọng lượng/cỡ cán và % giảm được Service gắn thêm bằng MỘT truy vấn
+ * Các thông tin màu/trọng lượng/cỡ cán được Service gắn thêm bằng MỘT truy vấn
  * biến thể cho cả trang (xem ProductService#attachVariantSummaries).
  */
 @Getter
@@ -25,7 +25,6 @@ public class ProductCardView {
     private final String brandName;
     private final String categoryName;
     private final BigDecimal minPrice;
-    private final BigDecimal minOriginalPrice;
     private final Long totalStock;
     private final Long variantCount;
 
@@ -35,40 +34,21 @@ public class ProductCardView {
     /** Giá cao nhất trong các biến thể đang bán – cùng nguồn với minPrice. */
     private BigDecimal maxPrice;
 
-    /** Mức giảm cao nhất trong các biến thể đang bán (0 = không có khuyến mãi). */
-    private int discountPercent;
-
     /** Các giá trị thực tế của biến thể đang bán, không hardcode. */
     private List<String> colors = List.of();
     private List<String> weightClasses = List.of();
     private List<String> gripSizes = List.of();
 
     public ProductCardView(Integer id, String name, String productCode, String brandName, String categoryName,
-                           BigDecimal minPrice, BigDecimal minOriginalPrice, Long totalStock, Long variantCount) {
+                           BigDecimal minPrice, Long totalStock, Long variantCount) {
         this.id = id;
         this.name = name;
         this.productCode = productCode;
         this.brandName = brandName;
         this.categoryName = categoryName;
         this.minPrice = minPrice;
-        this.minOriginalPrice = minOriginalPrice;
         this.totalStock = totalStock;
         this.variantCount = variantCount;
-    }
-
-    /**
-     * Có khuyến mãi trên ít nhất một biến thể đang bán.
-     * Ưu tiên mức giảm Service tính từ biến thể; nếu chưa gắn (hoặc dữ liệu cũ) thì
-     * fallback theo giá gốc nhỏ nhất để không làm mất badge "Giảm giá" hiện có.
-     */
-    public boolean isDiscounted() {
-        return discountPercent > 0
-                || (minPrice != null && minOriginalPrice != null && minOriginalPrice.compareTo(minPrice) > 0);
-    }
-
-    /** Giá gốc hiển thị được cạnh giá bán thấp nhất (tránh gạch ngang một giá không khớp). */
-    public boolean isOldPriceAvailable() {
-        return minPrice != null && minOriginalPrice != null && minOriginalPrice.compareTo(minPrice) > 0;
     }
 
     /** Còn hàng để bán? */

@@ -202,7 +202,7 @@ class CartFlowIntegrationTest {
                 .andExpect(content().string(containsString("Giỏ hàng của bạn")))
                 .andExpect(content().string(containsString(product.getName())))
                 .andExpect(content().string(containsString("Xanh đen · 4U · G5")))
-                .andExpect(content().string(containsString("SKU " + variant.getSku())))
+                .andExpect(content().string(containsString("Mã SP " + product.getProductCode())))
                 .andExpect(content().string(containsString("2.980.000 ₫")))     // 1.490.000 × 2
                 .andExpect(content().string(containsString("Tạm tính")))
                 .andExpect(content().string(containsString("Còn 5")));

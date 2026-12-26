@@ -9,7 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.demo.catalog.dto.BulkPriceForm;
 import com.example.demo.catalog.dto.ProductForm;
 import com.example.demo.catalog.dto.VariantForm;
 import com.example.demo.catalog.entity.Brand;
@@ -17,7 +16,6 @@ import com.example.demo.catalog.entity.Category;
 import com.example.demo.catalog.entity.Product;
 import com.example.demo.catalog.entity.ProductImage;
 import com.example.demo.catalog.entity.ProductVariant;
-import com.example.demo.catalog.enums.BulkPriceMode;
 import com.example.demo.catalog.enums.ProductStatus;
 import com.example.demo.catalog.enums.VariantStatus;
 import com.example.demo.common.exception.BusinessException;
@@ -29,6 +27,7 @@ import com.example.demo.catalog.repository.ProductImageRepository;
 import com.example.demo.catalog.repository.ProductRepository;
 import com.example.demo.catalog.repository.ProductVariantRepository;
 import com.example.demo.catalog.repository.WeightClassRepository;
+import com.example.demo.cart.repository.CartItemRepository;
 import com.example.demo.catalog.entity.WeightClass;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +46,7 @@ import com.example.demo.catalog.service.impl.AdminProductServiceImpl;
 
 /**
  * Kiểm thử nghiệp vụ quản trị danh mục: mã không trùng, xoá mềm, luật biến thể
- * (SKU, tổ hợp màu/trọng lượng/cỡ cán, Giá gốc) và quản lý ảnh chính.
+ * (SKU, tổ hợp màu/trọng lượng/cỡ cán) và quản lý ảnh chính.
  */
 @ExtendWith(MockitoExtension.class)
 class AdminProductServiceTest {
@@ -63,6 +62,8 @@ class AdminProductServiceTest {
     private ProductImageRepository productImageRepository;
     @Mock
     private OrderItemRepository orderItemRepository;
+    @Mock
+    private CartItemRepository cartItemRepository;
     @Mock
     private BrandRepository brandRepository;
     @Mock
@@ -203,22 +204,9 @@ class AdminProductServiceTest {
     }
 
     @Test
-    @DisplayName("Giá gốc thấp hơn giá bán ⇒ chặn (CK_variants_original)")
-    void createVariant_rejectsOriginalPriceBelowPrice() {
-        VariantForm form = variantForm("YX-AX100ZZ-01");
-        form.setPrice(new BigDecimal("5000000"));
-        form.setOriginalPrice(new BigDecimal("4900000"));
-
-        assertThatThrownBy(() -> adminProductService.createVariant(PRODUCT_ID, form))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("Giá gốc phải lớn hơn hoặc bằng giá bán");
-
-        verify(productVariantRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Trọng lượng không có trong danh mục cân nặng / cỡ cán ngoài G3–G6 ⇒ chặn (FK_variants_weight, CK_variants_grip)")
     void createVariant_rejectsInvalidWeightAndGrip() {
+        when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
         VariantForm badWeight = variantForm("YX-AX100ZZ-01");
         badWeight.setWeightClass("6U");                 // chưa được thêm ở trang Cân nặng
         assertThatThrownBy(() -> adminProductService.createVariant(PRODUCT_ID, badWeight))
@@ -272,18 +260,16 @@ class AdminProductServiceTest {
     }
 
     @Test
-    @DisplayName("Thêm biến thể: giá gốc bằng 0 được coi như không nhập, giá chuẩn hoá về số nguyên đồng")
+    @DisplayName("Thêm biến thể: giá chuẩn hoá về số nguyên đồng")
     void createVariant_normalizesPrices() {
         VariantForm form = variantForm("YX-AX100ZZ-01");
         form.setPrice(new BigDecimal("4690000.4"));
-        form.setOriginalPrice(BigDecimal.ZERO);
         when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
         when(productVariantRepository.save(any(ProductVariant.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ProductVariant created = adminProductService.createVariant(PRODUCT_ID, form);
 
         assertThat(created.getPrice()).isEqualByComparingTo("4690000");
-        assertThat(created.getOriginalPrice()).isNull();
         assertThat(created.getWeightClass()).isEqualTo("4U");
         assertThat(created.getStatus()).isEqualTo(VariantStatus.ACTIVE);
     }
@@ -345,6 +331,19 @@ class AdminProductServiceTest {
     }
 
     @Test
+    @DisplayName("Xoá biến thể đang nằm trong giỏ hàng của khách ⇒ chặn, hướng dẫn ngừng bán")
+    void deleteVariant_blockedWhenInCart() {
+        when(productVariantRepository.findByIdAndProductId(VARIANT_ID, PRODUCT_ID)).thenReturn(Optional.of(variant()));
+        when(cartItemRepository.existsByProductVariantId(VARIANT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> adminProductService.deleteVariant(PRODUCT_ID, VARIANT_ID))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("giỏ hàng");
+
+        verify(productVariantRepository, never()).delete(any());
+    }
+
+    @Test
     @DisplayName("Xoá biến thể chưa từng vào đơn ⇒ xoá thật")
     void deleteVariant_deletesWhenNeverOrdered() {
         ProductVariant variant = variant();
@@ -371,96 +370,6 @@ class AdminProductServiceTest {
 
         verify(productVariantRepository).delete(variant);
         verify(fileStorageService, never()).deleteIfUploaded(any());
-    }
-
-    // ==================== CẬP NHẬT GIÁ HÀNG LOẠT ====================
-
-    @Test
-    @DisplayName("Giảm giá hàng loạt: giá cũ thành Giá gốc, giá bán mới làm tròn nghìn")
-    void updatePricesBulk_discountsSelectedVariants() {
-        ProductVariant plain = variant();
-        ProductVariant alreadyDiscounted = variant();
-        alreadyDiscounted.setId(371);
-        alreadyDiscounted.setPrice(new BigDecimal("5290000"));
-        alreadyDiscounted.setOriginalPrice(new BigDecimal("5590000"));
-
-        when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
-        when(productVariantRepository.findByIdAndProductId(VARIANT_ID, PRODUCT_ID)).thenReturn(Optional.of(plain));
-        when(productVariantRepository.findByIdAndProductId(371, PRODUCT_ID)).thenReturn(Optional.of(alreadyDiscounted));
-        when(productVariantRepository.save(any(ProductVariant.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        BulkPriceForm form = new BulkPriceForm();
-        form.setVariantIds(List.of(VARIANT_ID, 371));
-        form.setPercent(new BigDecimal("10"));
-
-        assertThat(adminProductService.updatePricesBulk(PRODUCT_ID, form)).isEqualTo(2);
-
-        assertThat(plain.getOriginalPrice()).isEqualByComparingTo("4690000");
-        assertThat(plain.getPrice()).isEqualByComparingTo("4221000");
-        // Biến thể đang giảm giá thì tính tiếp trên Giá gốc cũ để không mất mốc giá gốc
-        assertThat(alreadyDiscounted.getOriginalPrice()).isEqualByComparingTo("5590000");
-        assertThat(alreadyDiscounted.getPrice()).isEqualByComparingTo("5031000");
-    }
-
-    @Test
-    @DisplayName("Bỏ giảm giá hàng loạt: giá bán trả về Giá gốc và xoá Giá gốc")
-    void updatePricesBulk_clearsDiscount() {
-        ProductVariant variant = variant();
-        variant.setOriginalPrice(new BigDecimal("5290000"));
-        when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
-        when(productVariantRepository.findByIdAndProductId(VARIANT_ID, PRODUCT_ID)).thenReturn(Optional.of(variant));
-        when(productVariantRepository.save(any(ProductVariant.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        BulkPriceForm form = new BulkPriceForm();
-        form.setVariantIds(List.of(VARIANT_ID));
-        form.setMode(BulkPriceMode.CLEAR_DISCOUNT);
-
-        assertThat(adminProductService.updatePricesBulk(PRODUCT_ID, form)).isEqualTo(1);
-        assertThat(variant.getPrice()).isEqualByComparingTo("5290000");
-        assertThat(variant.getOriginalPrice()).isNull();
-    }
-
-    @Test
-    @DisplayName("Cập nhật giá hàng loạt: chưa tích biến thể hoặc % ngoài 1–90 đều bị chặn trước khi lưu")
-    void updatePricesBulk_validatesInput() {
-        when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
-
-        BulkPriceForm empty = new BulkPriceForm();
-        assertThatThrownBy(() -> adminProductService.updatePricesBulk(PRODUCT_ID, empty))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("tích chọn ít nhất một biến thể");
-
-        BulkPriceForm zeroPercent = new BulkPriceForm();
-        zeroPercent.setVariantIds(List.of(VARIANT_ID));
-        zeroPercent.setPercent(BigDecimal.ZERO);
-        assertThatThrownBy(() -> adminProductService.updatePricesBulk(PRODUCT_ID, zeroPercent))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("không quá 90%");
-
-        BulkPriceForm tooBig = new BulkPriceForm();
-        tooBig.setVariantIds(List.of(VARIANT_ID));
-        tooBig.setPercent(new BigDecimal("95"));
-        assertThatThrownBy(() -> adminProductService.updatePricesBulk(PRODUCT_ID, tooBig))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("không quá 90%");
-
-        verify(productVariantRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Cập nhật giá hàng loạt: id biến thể của sản phẩm khác bị bỏ qua, không đổi gì thì báo rõ")
-    void updatePricesBulk_ignoresForeignVariants() {
-        when(productRepository.findDetailById(PRODUCT_ID)).thenReturn(Optional.of(product(ProductStatus.ACTIVE)));
-        when(productVariantRepository.findByIdAndProductId(999, PRODUCT_ID)).thenReturn(Optional.empty());
-
-        BulkPriceForm form = new BulkPriceForm();
-        form.setVariantIds(List.of(999));
-
-        assertThatThrownBy(() -> adminProductService.updatePricesBulk(PRODUCT_ID, form))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("Không có biến thể nào cần cập nhật");
-
-        verify(productVariantRepository, never()).save(any());
     }
 
     // ==================== ẢNH ====================

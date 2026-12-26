@@ -9,7 +9,7 @@
    (1) Chọn màu ⇒ chỉ mở các trọng lượng có thật của màu đó; nếu trọng lượng đang
        chọn không còn tồn tại thì tự chuyển sang mức gần nhất còn hàng.
    (2) Chọn trọng lượng ⇒ chỉ mở các cỡ cán có thật của màu + trọng lượng đó.
-   (3) Chọn cỡ cán ⇒ xác định đúng variantId và đồng bộ SKU, giá, giá gốc, ảnh,
+   (3) Chọn cỡ cán ⇒ xác định đúng variantId và đồng bộ SKU, giá, ảnh,
        tồn kho, ô số lượng và trạng thái nút mua.
    (4) Biến thể hết hàng vẫn xem được nhưng nút mua bị vô hiệu hoá và có cảnh báo.
    (5) Nút "Chọn" ở bảng phiên bản (tab Thông số) chọn đúng tổ hợp rồi cuộn lên.
@@ -74,7 +74,6 @@
         var hiddenVariant = form.querySelector('[data-pdp-variant-id]');
         var quantity = form.querySelector('input[name="quantity"]');
         var priceBox = document.querySelector('[data-pdp-price]');
-        var oldPriceBox = document.querySelector('[data-pdp-old-price]');
         var stockText = document.querySelector('[data-pdp-stock-text]');
         var stickyPriceBox = document.querySelector('[data-pdp-price-sticky]');
         var skuBox = document.querySelector('[data-pdp-sku]');
@@ -100,7 +99,6 @@
                 weight: node.getAttribute('data-weight') || '',
                 grip: node.getAttribute('data-grip') || '',
                 price: toNumber(node.getAttribute('data-price')),
-                originalPrice: toNumber(node.getAttribute('data-original-price')),
                 stock: parseInt(node.getAttribute('data-stock') || '0', 10),
                 image: (node.getAttribute('data-image') || '').trim()
             };
@@ -362,15 +360,6 @@
             }
             if (stickyPriceBox) {
                 stickyPriceBox.textContent = variant.price > 0 ? formatMoney(variant.price) : 'Liên hệ';
-            }
-            if (oldPriceBox) {
-                if (variant.originalPrice > variant.price) {
-                    oldPriceBox.textContent = formatMoney(variant.originalPrice);
-                    oldPriceBox.classList.remove('d-none');
-                } else {
-                    oldPriceBox.textContent = '';
-                    oldPriceBox.classList.add('d-none');
-                }
             }
 
             if (stockText) {

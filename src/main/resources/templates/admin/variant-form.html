@@ -74,16 +74,13 @@
                             <select class="form-select" id="weightClass" th:field="*{weightClass}"
                                     th:classappend="${#fields.hasErrors('weightClass')} ? 'is-invalid'" th:aria-invalid="${#fields.hasErrors('weightClass')}" required>
                                 <option value="">-- Chọn --</option>
-                                <option th:each="weight : ${weightClasses}" th:value="${weight}" th:text="${weight}">4U</option>
+                                <option th:each="weight : ${weightClasses}" th:value="${weight.code}" th:text="${weight.label}">4U (80 – 84 g)</option>
                             </select>
                                                <div class="invalid-feedback" th:if="${#fields.hasErrors('weightClass')}"
                                  th:errors="*{weightClass}">Trọng lượng không hợp lệ</div>
                             <div id="vgWeightHintSingle" class="collapse vg-hint-body">
                                 <div class="vg-weight-title">Khối lượng vợt (chưa căng dây, chưa quấn cán)</div>
-                                <div class="vg-weight-row"><span class="vg-weight-u">2U</span><span>90–94 g</span></div>
-                                <div class="vg-weight-row"><span class="vg-weight-u">3U</span><span>85–89 g</span></div>
-                                <div class="vg-weight-row"><span class="vg-weight-u">4U</span><span>80–84 g</span></div>
-                                <div class="vg-weight-row"><span class="vg-weight-u">5U</span><span>75–79 g</span></div>
+                                <div class="vg-weight-row" th:each="w : ${weightClasses}" th:if="${w.weightRange != null and !w.weightRange.isBlank()}"><span class="vg-weight-u" th:text="${w.code}">4U</span><span th:text="${w.weightRange}">80–84 g</span></div>
                                 <div class="vg-weight-foot">Số U càng lớn thì vợt càng nhẹ.</div>
                             </div>
                         </div>
@@ -159,15 +156,6 @@
                                    data-money data-quick="price" required placeholder="vd: 1m, 500k, 4690000">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('price')}"
                                  th:errors="*{price}">Giá không hợp lệ</div>
-                        </div>
-                        <div class="col-sm-6">
-                            <label class="form-label" for="originalPrice">Giá gốc (₫)</label>
-                                                                              <input class="form-control" id="originalPrice" th:field="*{originalPrice}" type="text" inputmode="decimal"
-                                   th:classappend="${#fields.hasErrors('originalPrice')} ? 'is-invalid'" th:aria-invalid="${#fields.hasErrors('originalPrice')}"
-                                   data-money data-hint="Bỏ trống nếu không giảm giá; nếu nhập phải ≥ giá bán." placeholder="vd: 5.29m hoặc 5290000">
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('originalPrice')}"
-                                 th:errors="*{originalPrice}">Giá gốc không hợp lệ</div>
-                 
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="stockQuantity">Tồn kho (chiếc) <span class="text-danger">*</span></label>

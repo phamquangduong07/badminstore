@@ -2,6 +2,7 @@ package com.example.demo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -257,7 +258,6 @@ class AdminProductIntegrationTest {
                         .param("weightClass", "4U")
                         .param("gripSize", "G5")
                         .param("price", "4690000")
-                        .param("originalPrice", "5290000")
                         .param("stockQuantity", "12")
                         .param("status", "ACTIVE"))
                 .andExpect(status().is3xxRedirection())
@@ -270,7 +270,6 @@ class AdminProductIntegrationTest {
         ProductVariant variant = variants.get(0);
         assertThat(variant.getSku()).isEqualTo(sku.toUpperCase());
         assertThat(variant.getPrice()).isEqualByComparingTo("4690000");
-        assertThat(variant.getOriginalPrice()).isEqualByComparingTo("5290000");
         assertThat(variant.getStockQuantity()).isEqualTo(12);
         assertThat(variant.getStatus()).isEqualTo(VariantStatus.ACTIVE);
 
@@ -281,15 +280,13 @@ class AdminProductIntegrationTest {
                 .andExpect(content().string(containsString(variant.getSku())))
                 .andExpect(content().string(containsString("4.690.000 ₫")))
                 .andExpect(content().string(containsString("Bộ ảnh sản phẩm")))
-                // Form cập nhật giá hàng loạt (mục 13): checkbox nằm trong bảng nhưng gắn vào form này
-                .andExpect(content().string(containsString("id=\"bulkPriceForm\"")))
-                .andExpect(content().string(containsString("form=\"bulkPriceForm\" name=\"variantIds\"")))
-                .andExpect(content().string(containsString("value=\"" + variant.getId() + "\"")))
-                .andExpect(content().string(containsString("Cập nhật giá đã tích")));
+                // Đã bỏ giá gốc và công cụ giảm giá hàng loạt
+                .andExpect(content().string(not(containsString("Giá gốc"))))
+                .andExpect(content().string(not(containsString("bulkPriceForm"))));
     }
 
     @Test
-    @DisplayName("Biến thể sai luật (Giá gốc < giá bán) và thiếu ô bắt buộc đều bị chặn")
+    @DisplayName("Biến thể sai luật (giá bán bằng 0) và thiếu ô bắt buộc đều bị chặn")
     void variantFormValidates() throws Exception {
         MockHttpSession adminSession = loginSession(admin);
 
@@ -298,23 +295,21 @@ class AdminProductIntegrationTest {
                         .param("color", "Đỏ")
                         .param("weightClass", "4U")
                         .param("gripSize", "G5")
-                        .param("price", "5000000")
-                        .param("originalPrice", "4000000")
+                        .param("price", "0")
                         .param("stockQuantity", "5")
                         .param("status", "ACTIVE"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Giá gốc phải lớn hơn hoặc bằng giá bán")));
+                .andExpect(content().string(containsString("Giá bán phải lớn hơn 0")));
 
         mockMvc.perform(post("/admin/san-pham/" + product.getId() + "/bien-the").with(csrf()).session(adminSession)
-                        .param("sku", "")
-                        .param("color", "Đỏ")
+                        .param("color", "")
                         .param("weightClass", "4U")
                         .param("gripSize", "G5")
                         .param("price", "5000000")
                         .param("stockQuantity", "5")
                         .param("status", "ACTIVE"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Vui lòng nhập SKU.")));
+                .andExpect(content().string(containsString("Vui lòng nhập màu sắc")));
 
         assertThat(productVariantRepository.findByProductIdOrderByColorAscWeightClassAscGripSizeAsc(product.getId()))
                 .isEmpty();
@@ -420,54 +415,6 @@ class AdminProductIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Không có sản phẩm nào phù hợp bộ lọc")));
         mockMvc.perform(get("/san-pham/" + product.getId())).andExpect(status().isNotFound());
-    }
-
-    @Test
-    @DisplayName("Cập nhật giá hàng loạt: giảm 10% rồi bỏ giảm giá, giá biến thể về đúng trạng thái ban đầu")
-    void bulkPriceUpdateThroughForm() throws Exception {
-        MockHttpSession adminSession = loginSession(admin);
-        ProductVariant variant = new ProductVariant();
-        variant.setProduct(product);
-        variant.setSku(code + "-10");
-        variant.setColor("Đỏ");
-        variant.setWeightClass("4U");
-        variant.setGripSize("G5");
-        variant.setPrice(new BigDecimal("5000000"));
-        variant.setStockQuantity(4);
-        variant.setStatus(VariantStatus.ACTIVE);
-        variant = productVariantRepository.save(variant);
-
-        mockMvc.perform(post("/admin/san-pham/" + product.getId() + "/bien-the/cap-nhat-gia")
-                        .with(csrf()).session(adminSession)
-                        .param("mode", "DISCOUNT")
-                        .param("percent", "10")
-                        .param("variantIds", String.valueOf(variant.getId())))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/san-pham/" + product.getId() + "/bien-the"))
-                .andExpect(flash().attribute("successMessage", containsString("Đã cập nhật giá cho 1 biến thể")));
-
-        ProductVariant discounted = productVariantRepository.findById(variant.getId()).orElseThrow();
-        assertThat(discounted.getPrice()).isEqualByComparingTo("4500000");
-        assertThat(discounted.getOriginalPrice()).isEqualByComparingTo("5000000");
-
-        // Không tích biến thể nào ⇒ chặn, không đụng dữ liệu
-        mockMvc.perform(post("/admin/san-pham/" + product.getId() + "/bien-the/cap-nhat-gia")
-                        .with(csrf()).session(adminSession)
-                        .param("mode", "DISCOUNT")
-                        .param("percent", "10"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attribute("errorMessage", containsString("tích chọn ít nhất một biến thể")));
-
-        mockMvc.perform(post("/admin/san-pham/" + product.getId() + "/bien-the/cap-nhat-gia")
-                        .with(csrf()).session(adminSession)
-                        .param("mode", "CLEAR_DISCOUNT")
-                        .param("variantIds", String.valueOf(variant.getId())))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attribute("successMessage", containsString("Đã cập nhật giá cho 1 biến thể")));
-
-        ProductVariant restored = productVariantRepository.findById(variant.getId()).orElseThrow();
-        assertThat(restored.getPrice()).isEqualByComparingTo("5000000");
-        assertThat(restored.getOriginalPrice()).isNull();
     }
 
     @Test

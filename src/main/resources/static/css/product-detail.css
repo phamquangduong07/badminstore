@@ -50,21 +50,6 @@
     font-size: 1.1rem;
 }
 
-.pdp .price-old,
-.pdp .price-original {
-    color: var(--bad-muted);
-    text-decoration: line-through;
-}
-
-.pdp .price-old {
-    font-size: .85rem;
-    margin-left: .4rem;
-}
-
-.pdp .price-original {
-    font-size: .9rem;
-}
-
 .pdp .badge-soft-success { color: #0f5132; background-color: #d1e7dd; }
 .pdp .badge-soft-secondary { color: #41464b; background-color: #e2e3e5; }
 
@@ -213,7 +198,6 @@
 
 /* ---------- Khối mua hàng ---------- */
 .pdp .pdp-price { font-size: clamp(1.5rem, 4.2vw, 2rem); line-height: 1.15; }
-.pdp .pdp-price .price-old { font-size: 1rem; }
 
 .pdp .pdp-stock-text { font-weight: 600; color: var(--bad-primary-text); }
 .pdp .pdp-stock-text.is-low { color: var(--bad-sale); }

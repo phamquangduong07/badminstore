@@ -48,7 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * Yêu cầu "tiền ship phải dựa trên API Giao Hàng Nhanh" khi GHN đang bật (chạy GHN giả lập để không cần mạng):
  * – địa chỉ có mã quận/phường GHN ⇒ phí đơn hàng = phí GHN, không phải 30.000 ₫ cố định;
  * – địa chỉ nhập tay chưa có mã GHN ⇒ trang thanh toán báo "Chưa tính được", server CHẶN đặt hàng;
- * – đơn từ 5.000.000 ₫ vẫn được miễn phí vận chuyển (khuyến mãi của shop).
+ * – đơn giá trị lớn cũng trả phí GHN (shop đã bỏ ngưỡng miễn phí vận chuyển 5.000.000 ₫).
  */
 @SpringBootTest(properties = {
         "app.ghn.enabled=true",
@@ -209,8 +209,8 @@ class CheckoutGhnFeeIntegrationTest {
     }
 
     @Test
-    @DisplayName("Đơn từ 5.000.000 ₫ vẫn miễn phí vận chuyển (khuyến mãi của shop)")
-    void bigOrderStillFreeShipping() throws Exception {
+    @DisplayName("Đơn trên 5.000.000 ₫ vẫn trả phí GHN (shop đã bỏ miễn phí vận chuyển)")
+    void bigOrderStillPaysGhnFee() throws Exception {
         saveAddress(true);
         MockHttpSession session = loginAndFillCart(4);          // 4 × 1.490.000 = 5.960.000 ₫
 
@@ -218,7 +218,10 @@ class CheckoutGhnFeeIntegrationTest {
                 .andExpect(flash().attribute("successMessage", containsString("Đặt hàng thành công")));
 
         Order order = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).get(0);
-        assertThat(order.getShippingFee()).isEqualByComparingTo("0");
-        assertThat(order.getTotalAmount()).isEqualByComparingTo("5960000");
+        BigDecimal ghnFee = ghnAddressService.feeOrNull(GHN_DISTRICT_Q1_HCM, GHN_WARD_TAN_DINH,
+                ghnAddressService.shippingWeight(4));
+        assertThat(ghnFee).isNotNull().isPositive();
+        assertThat(order.getShippingFee()).isEqualByComparingTo(ghnFee);
+        assertThat(order.getTotalAmount()).isEqualByComparingTo(new BigDecimal("5960000").add(ghnFee));
     }
 }

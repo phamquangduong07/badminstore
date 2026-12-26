@@ -304,7 +304,6 @@ class CartServiceTest {
         variant.setWeightClass("4U");
         variant.setGripSize("G5");
         variant.setPrice(new BigDecimal("1490000"));
-        variant.setOriginalPrice(new BigDecimal("1990000"));
         variant.setStockQuantity(stock);
         variant.setStatus(VariantStatus.ACTIVE);
         return variant;

@@ -162,7 +162,7 @@ class CounterSaleServiceTest {
                 List.of(new PosPriceRequest.Line("KHONG-CO", 1))));
 
         assertThat(result.subtotal()).isEqualByComparingTo("0");
-        assertThat(result.lines().get(0).error()).contains("Không tìm thấy SKU");
+        assertThat(result.lines().get(0).error()).contains("Không tìm thấy sản phẩm với mã");
     }
 
     @Test

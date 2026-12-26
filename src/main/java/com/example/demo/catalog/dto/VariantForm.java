@@ -15,7 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * Form admin thêm/sửa biến thể (màu × trọng lượng × cỡ cán).
  * Luật CSDL được phản chiếu ở đây: trọng lượng 2U–5U, cỡ cán G3–G6, giá ≥ 0,
- * Giá gốc (nếu có) phải ≥ giá bán – đúng CK_variants_original trong BadStore.sql.
  */
 @Getter
 @Setter
@@ -58,10 +57,6 @@ public class VariantForm {
     @NotNull(message = "Vui lòng nhập giá bán.")
     @DecimalMin(value = "1", message = "Giá bán phải lớn hơn 0 ₫.")
     private BigDecimal price;
-
-    /** Giá gốc: bỏ trống nếu không giảm giá. */
-    @DecimalMin(value = "0", message = "Giá gốc không được âm.")
-    private BigDecimal originalPrice;
 
     @Min(value = 0, message = "Tồn kho không được âm.")
     private int stockQuantity;

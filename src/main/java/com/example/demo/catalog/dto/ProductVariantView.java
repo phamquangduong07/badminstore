@@ -2,7 +2,6 @@ package com.example.demo.catalog.dto;
 
 import com.example.demo.catalog.entity.ProductVariant;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 /**
  * Một biến thể đã làm phẳng để trang chi tiết và JavaScript chọn phiên bản sử dụng.
@@ -18,7 +17,6 @@ public record ProductVariantView(
         String weightClass,
         String gripSize,
         BigDecimal price,
-        BigDecimal originalPrice,
         int stockQuantity,
         String imageUrl) {
 
@@ -30,7 +28,6 @@ public record ProductVariantView(
                 variant.getWeightClass(),
                 variant.getGripSize(),
                 variant.getPrice(),
-                variant.getOriginalPrice(),
                 variant.getStockQuantity(),
                 variant.getImageUrl());
     }
@@ -60,10 +57,6 @@ public record ProductVariantView(
         return price;
     }
 
-    public BigDecimal getOriginalPrice() {
-        return originalPrice;
-    }
-
     public int getStockQuantity() {
         return stockQuantity;
     }
@@ -74,21 +67,6 @@ public record ProductVariantView(
 
     public boolean isInStock() {
         return stockQuantity > 0;
-    }
-
-    public boolean isDiscounted() {
-        return originalPrice != null && price != null && originalPrice.compareTo(price) > 0;
-    }
-
-    /** Phần trăm giảm đã làm tròn, dùng cho badge trên thẻ và khối mua. */
-    public int getDiscountPercent() {
-        if (!isDiscounted() || originalPrice.signum() <= 0) {
-            return 0;
-        }
-        return originalPrice.subtract(price)
-                .multiply(BigDecimal.valueOf(100))
-                .divide(originalPrice, 0, RoundingMode.HALF_UP)
-                .intValue();
     }
 
     /** Nhãn đầy đủ để đọc bằng screen reader và hiển thị ở bảng thông số. */

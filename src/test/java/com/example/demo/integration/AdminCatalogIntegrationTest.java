@@ -289,7 +289,7 @@ class AdminCatalogIntegrationTest {
 
         mockMvc.perform(get("/admin/san-pham/" + product.getId() + "/bien-the").session(adminSession))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Ảnh biến thể " + variant.getSku())));
+                .andExpect(content().string(containsString("Ảnh " + product.getProductCode() + " Xanh đen")));
 
         mockMvc.perform(get("/admin/san-pham/" + product.getId() + "/bien-the/" + variant.getId() + "/sua")
                         .session(adminSession))

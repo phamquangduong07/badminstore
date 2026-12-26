@@ -462,27 +462,6 @@
         reindex();
     }
 
-    /* Tich/bỏ tich tất cả cho bảng cập nhật giá hàng loạt ở trang quản trị biến thể. */
-    function initBulkPriceTable() {
-        var checkAll = document.getElementById('bulkCheckAll');
-        if (!checkAll) {
-            return;
-        }
-        var boxes = Array.prototype.slice.call(document.querySelectorAll('input[name="variantIds"]'));
-        checkAll.addEventListener('change', function () {
-            boxes.forEach(function (box) {
-                box.checked = checkAll.checked;
-            });
-        });
-        boxes.forEach(function (box) {
-            box.addEventListener('change', function () {
-                checkAll.checked = boxes.every(function (item) {
-                    return item.checked;
-                });
-            });
-        });
-    }
-
     /** Định dạng tiền ở trình duyệt cho khớp với server (#,### ₫). */
     function formatMoney(value) {
         return new Intl.NumberFormat('vi-VN').format(Number(value || 0)) + ' ₫';
@@ -951,7 +930,6 @@
         initQuantitySteppers();
         initPasswordToggles();
         initManualOrderLines();
-        initBulkPriceTable();
         initGhnAddressPicker();
         initGhnFeePreview();
         initAutoSubmitForms();

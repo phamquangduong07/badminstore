@@ -157,7 +157,7 @@ class ProductServiceTest {
     @DisplayName("Sản phẩm chưa có ảnh trong CSDL thì dùng ảnh mặc định no-image.svg")
     void search_usesPlaceholderWhenProductHasNoImage() {
         ProductCardView card = new ProductCardView(9, "Vợt A", "SP-9", "Yonex", "Tấn công",
-                new BigDecimal("1000000"), null, 5L, 1L);
+                new BigDecimal("1000000"), 5L, 1L);
         when(productRepository.search(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(card)));
         when(productImageRepository.findByProductIdInOrderByPrimaryImageDescSortOrderAscIdAsc(List.of(9)))
@@ -173,7 +173,7 @@ class ProductServiceTest {
     @DisplayName("Ảnh đại diện (is_primary) được chọn làm ảnh thẻ sản phẩm")
     void search_picksPrimaryImageOfEachProduct() {
         ProductCardView card = new ProductCardView(7, "Vợt B", "SP-7", "Victor", "Cân bằng",
-                new BigDecimal("2000000"), new BigDecimal("2500000"), 3L, 2L);
+                new BigDecimal("2000000"), 3L, 2L);
         when(productRepository.search(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(card)));
         when(productImageRepository.findByProductIdInOrderByPrimaryImageDescSortOrderAscIdAsc(List.of(7)))
@@ -182,14 +182,13 @@ class ProductServiceTest {
         Page<ProductCardView> result = productService.search(new ProductFilter(), 1);
 
         assertThat(result.getContent().get(0).getImageUrl()).isEqualTo("/uploads/anh-dai-dien.png");
-        assertThat(result.getContent().get(0).isDiscounted()).isTrue();
     }
 
     @Test
-    @DisplayName("Thẻ sản phẩm: khoảng giá, màu, trọng lượng, cỡ cán và % giảm lấy từ biến thể ACTIVE")
+    @DisplayName("Thẻ sản phẩm: khoảng giá, màu, trọng lượng, cỡ cán lấy từ biến thể ACTIVE")
     void search_attachesVariantSummary() {
         ProductCardView card = new ProductCardView(9, "Vợt A", "SP-9", "Yonex", "Tấn công",
-                new BigDecimal("1000000"), new BigDecimal("1200000"), 6L, 2L);
+                new BigDecimal("1000000"), 6L, 2L);
         when(productRepository.search(any(), any(), any(), any(), any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(card)));
         when(productImageRepository.findByProductIdInOrderByPrimaryImageDescSortOrderAscIdAsc(List.of(9)))
@@ -199,8 +198,8 @@ class ProductServiceTest {
         when(productVariantRepository.findByProductIdInAndStatusOrderByColorAscWeightClassAscGripSizeAsc(
                 List.of(9), VariantStatus.ACTIVE))
                 .thenReturn(List.of(
-                        variantOf(product, 91, "Đỏ", "4U", "G5", "1000000", "1200000", 5, null),
-                        variantOf(product, 92, "Xanh", "3U", "G4", "1500000", null, 1, null)));
+                        variantOf(product, 91, "Đỏ", "4U", "G5", "1000000", 5, null),
+                        variantOf(product, 92, "Xanh", "3U", "G4", "1500000", 1, null)));
 
         Page<ProductCardView> result = productService.search(new ProductFilter(), 1);
         ProductCardView summary = result.getContent().get(0);
@@ -209,9 +208,7 @@ class ProductServiceTest {
         assertThat(summary.getWeightClasses()).containsExactly("4U", "3U");
         assertThat(summary.getGripSizes()).containsExactly("G5", "G4");
         assertThat(summary.getMaxPrice()).isEqualByComparingTo("1500000");
-        assertThat(summary.getDiscountPercent()).isEqualTo(17); // (1.200.000 - 1.000.000) / 1.200.000
         assertThat(summary.isPriceRange()).isTrue();
-        assertThat(summary.isDiscounted()).isTrue();
     }
 
     @Test
@@ -220,9 +217,9 @@ class ProductServiceTest {
         Product product = productOf(1);
         when(productRepository.findDetailById(1)).thenReturn(Optional.of(product));
 
-        ProductVariant red = variantOf(product, 11, "Đỏ", "4U", "G5", "1000000", "1200000", 0, null);
-        ProductVariant blue = variantOf(product, 12, "Xanh", "4U", "G5", "1100000", null, 4, "/uploads/xanh.png");
-        ProductVariant blueAlt = variantOf(product, 13, "Xanh", "3U", "G4", "900000", null, 3, null);
+        ProductVariant red = variantOf(product, 11, "Đỏ", "4U", "G5", "1000000", 0, null);
+        ProductVariant blue = variantOf(product, 12, "Xanh", "4U", "G5", "1100000", 4, "/uploads/xanh.png");
+        ProductVariant blueAlt = variantOf(product, 13, "Xanh", "3U", "G4", "900000", 3, null);
         when(productVariantRepository.findByProductIdAndStatusOrderByColorAscWeightClassAscGripSizeAsc(
                 1, VariantStatus.ACTIVE)).thenReturn(List.of(red, blue, blueAlt));
         when(productImageRepository.findByProductIdOrderBySortOrderAscIdAsc(1)).thenReturn(List.of());
@@ -251,10 +248,10 @@ class ProductServiceTest {
         Product product = productOf(1);
         when(productRepository.findDetailById(1)).thenReturn(Optional.of(product));
 
-        ProductVariant blueUpper = variantOf(product, 21, "Xanh", "4U", "G5", "1000000", null, 4,
+        ProductVariant blueUpper = variantOf(product, 21, "Xanh", "4U", "G5", "1000000", 4,
                 "/uploads/xanh.png");
-        ProductVariant blueLower = variantOf(product, 22, "  xanh  ", "3U", "G4", "900000", null, 3, null);
-        ProductVariant red = variantOf(product, 23, "Đỏ", "4U", "G5", "950000", null, 2, null);
+        ProductVariant blueLower = variantOf(product, 22, "  xanh  ", "3U", "G4", "900000", 3, null);
+        ProductVariant red = variantOf(product, 23, "Đỏ", "4U", "G5", "950000", 2, null);
         when(productVariantRepository.findByProductIdAndStatusOrderByColorAscWeightClassAscGripSizeAsc(
                 1, VariantStatus.ACTIVE)).thenReturn(List.of(blueUpper, blueLower, red));
         when(productImageRepository.findByProductIdOrderBySortOrderAscIdAsc(1)).thenReturn(List.of());
@@ -271,7 +268,7 @@ class ProductServiceTest {
     @DisplayName("Số trang vượt quá số trang thật thì tự lùi về trang cuối thay vì hiện trang trắng")
     void search_fallsBackToLastPageWhenPageOutOfRange() {
         ProductCardView card = new ProductCardView(9, "Vợt A", "SP-9", "Yonex", "Tấn công",
-                new BigDecimal("1000000"), null, 5L, 1L);
+                new BigDecimal("1000000"), 5L, 1L);
         when(productRepository.search(any(), any(), any(), any(), any(), any(), any(), any(),
                 eq(PageRequest.of(9, ProductService.PAGE_SIZE))))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(9, ProductService.PAGE_SIZE), 13));
@@ -319,7 +316,7 @@ class ProductServiceTest {
     }
 
     private ProductVariant variantOf(Product product, Integer id, String color, String weight, String grip,
-                                     String price, String originalPrice, int stock, String imageUrl) {
+                                     String price, int stock, String imageUrl) {
         ProductVariant variant = new ProductVariant();
         variant.setId(id);
         variant.setProduct(product);
@@ -328,7 +325,6 @@ class ProductServiceTest {
         variant.setWeightClass(weight);
         variant.setGripSize(grip);
         variant.setPrice(new BigDecimal(price));
-        variant.setOriginalPrice(originalPrice == null ? null : new BigDecimal(originalPrice));
         variant.setStockQuantity(stock);
         variant.setImageUrl(imageUrl);
         variant.setStatus(VariantStatus.ACTIVE);

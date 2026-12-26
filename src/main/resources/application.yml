@@ -31,7 +31,7 @@ spring:
       max-request-size: 60MB
 
 server:
-  port: 8088
+  port: 8080
   servlet:
     encoding:
       force: true

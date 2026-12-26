@@ -1,19 +1,22 @@
 /* ==========================================================================================
    BadStore – FILE CSDL DUY NHẤT (bản gộp toàn bộ script SQL của dự án)
    ------------------------------------------------------------------------------------------
-   Chạy MỘT LẦN trên SQL Server là có đủ schema + dữ liệu mẫu + dữ liệu demo:
-     PHẦN 1 – Tạo database BadminStore, 15 bảng (gồm weight_classes), khoá ngoại, CHECK và INDEX
+   CSDL TRỐNG  : chạy một lần là có đủ schema + dữ liệu mẫu + dữ liệu demo.
+   CSDL ĐÃ CÓ  : chạy lại file này để nâng cấp cấu trúc; giữ nguyên dữ liệu đang có (chỉ bỏ cột giá gốc).
+     PHẦN 0 – Nâng cấp CSDL đã có (thay cho các file migration_*.sql)
+     PHẦN 1 – Tạo 17 bảng, khoá ngoại, CHECK và INDEX
      PHẦN 2 – Dữ liệu nền: 6 hãng vợt và 3 lối chơi
      PHẦN 3 – 15 cây vợt đầu tiên (biến thể + ảnh SVG)
      PHẦN 4 – 5 cây vợt bổ sung, đủ 20 mẫu và 49 biến thể
      PHẦN 5 – Tài khoản ADMIN mặc định
      PHẦN 6 – Dữ liệu demo: 11 khách, 5 voucher, 42 đơn, thanh toán, đánh giá, giỏ hàng
+     PHẦN 7 – Liên kết danh mục chất liệu thân/khung vợt với sản phẩm
 
    CÁCH CHẠY (từ thư mục gốc dự án):
-     sqlcmd -S localhost,1433 -U test -P 123456 -C -I -f 65001 -d master -i docs\BadStore_full.sql
+     sqlcmd -S localhost,1433 -U sa -P <mat_khau> -C -I -f 65001 -d master -i db\BadStore_full.sql
 
    LƯU Ý
-   - Chỉ chạy trên CSDL TRỐNG. Nếu BadminStore đã tồn tại, sao lưu rồi DROP trước khi chạy:
+   - Nên sao lưu trước khi chạy trên CSDL đã có. Muốn làm lại từ đầu với dữ liệu mẫu thì DROP trước:
        ALTER DATABASE BadminStore SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
        DROP DATABASE BadminStore;
    - Tài khoản ADMIN: admin@badstore.local / Admin@123, khớp app.admin.* trong application-local.yml.
@@ -26,18 +29,179 @@
      seed_san_pham.sql, seed_san_pham_bo_sung.sql và seed_demo_thuc_te.sql.
    ========================================================================================== */
 
-/* ==========================================================================================
-   PHẦN 1 – SCHEMA: DATABASE + 15 BẢNG
-   Thứ tự tạo bảng theo khoá ngoại: users -> user_addresses -> brands/categories -> products
-   -> weight_classes -> product_variants -> product_images -> cart_items -> vouchers -> orders -> order_items
-   -> payments -> order_status_histories -> product_reviews.
-   ========================================================================================== */
 IF DB_ID('BadminStore') IS NULL
     CREATE DATABASE BadminStore COLLATE Vietnamese_100_CI_AS;
 GO
 USE BadminStore;
 GO
 
+/* ==========================================================================================
+   PHẦN 0 – NÂNG CẤP CSDL ĐÃ CÓ (gộp từ các file migration_*.sql cũ)
+   CSDL trống: phần này tự bỏ qua, chạy tiếp PHẦN 1–7 để tạo mới.
+   CSDL đã có bảng: chỉ bổ sung cấu trúc còn thiếu rồi BỎ QUA PHẦN 1–7, không nạp lại dữ liệu mẫu.
+   Chạy lại nhiều lần được. Riêng mục 0.5 xoá hẳn số liệu giá gốc cũ ⇒ hãy sao lưu trước.
+   ========================================================================================== */
+SET XACT_ABORT ON;
+GO
+
+/* ---- 0.1 Vai trò nhân viên (STAFF) ---- */
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_users_role' AND parent_object_id = OBJECT_ID('dbo.users')
+             AND definition NOT LIKE '%STAFF%')
+BEGIN
+    ALTER TABLE dbo.users DROP CONSTRAINT CK_users_role;
+    ALTER TABLE dbo.users ADD CONSTRAINT CK_users_role CHECK (role IN ('ADMIN','STAFF','CUSTOMER'));
+END
+GO
+
+/* ---- 0.2 Danh mục chất liệu THÂN vợt (shaft_materials) + liên kết sản phẩm ---- */
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL AND OBJECT_ID('dbo.shaft_materials', 'U') IS NULL
+CREATE TABLE dbo.shaft_materials (
+    id          INT IDENTITY(1,1) PRIMARY KEY,
+    name        NVARCHAR(150) NOT NULL,
+    description NVARCHAR(500) NULL,
+    sort_order  INT           NOT NULL CONSTRAINT DF_shaft_materials_sort    DEFAULT 0,
+    is_deleted  BIT           NOT NULL CONSTRAINT DF_shaft_materials_deleted DEFAULT 0,
+    created_at  DATETIME2     NOT NULL CONSTRAINT DF_shaft_materials_created DEFAULT SYSDATETIME(),
+    updated_at  DATETIME2     NOT NULL CONSTRAINT DF_shaft_materials_updated DEFAULT SYSDATETIME(),
+    CONSTRAINT CK_shaft_materials_sort CHECK (sort_order >= 0),
+    CONSTRAINT CK_shaft_materials_name CHECK (LEN(LTRIM(RTRIM(name))) BETWEEN 1 AND 150)
+);
+GO
+IF OBJECT_ID('dbo.shaft_materials', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = 'UX_shaft_materials_name' AND object_id = OBJECT_ID('dbo.shaft_materials'))
+    CREATE UNIQUE INDEX UX_shaft_materials_name ON dbo.shaft_materials(name) WHERE is_deleted = 0;
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL AND COL_LENGTH('dbo.products', 'shaft_material_id') IS NULL
+    ALTER TABLE dbo.products ADD shaft_material_id INT NULL;
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_products_shaft_material')
+    ALTER TABLE dbo.products
+        ADD CONSTRAINT FK_products_shaft_material FOREIGN KEY (shaft_material_id)
+            REFERENCES dbo.shaft_materials(id);
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = 'IX_products_shaft_material' AND object_id = OBJECT_ID('dbo.products'))
+    CREATE INDEX IX_products_shaft_material ON dbo.products(shaft_material_id);
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+BEGIN
+    INSERT INTO dbo.shaft_materials (name)
+    SELECT DISTINCT LTRIM(RTRIM(p.shaft_material))
+    FROM dbo.products p
+    WHERE p.shaft_material_id IS NULL
+      AND LTRIM(RTRIM(p.shaft_material)) <> ''
+      AND NOT EXISTS (SELECT 1 FROM dbo.shaft_materials m WHERE m.name = LTRIM(RTRIM(p.shaft_material)));
+
+    UPDATE p
+    SET p.shaft_material_id = m.id, p.updated_at = SYSDATETIME()
+    FROM dbo.products p
+    JOIN dbo.shaft_materials m ON m.name = LTRIM(RTRIM(p.shaft_material))
+    WHERE p.shaft_material_id IS NULL AND LTRIM(RTRIM(p.shaft_material)) <> '';
+END
+GO
+
+/* ---- 0.3 Danh mục chất liệu KHUNG vợt (frame_materials) + liên kết sản phẩm ---- */
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL AND OBJECT_ID('dbo.frame_materials', 'U') IS NULL
+CREATE TABLE dbo.frame_materials (
+    id          INT IDENTITY(1,1) PRIMARY KEY,
+    name        NVARCHAR(150) NOT NULL,
+    description NVARCHAR(500) NULL,
+    sort_order  INT           NOT NULL CONSTRAINT DF_frame_materials_sort    DEFAULT 0,
+    is_deleted  BIT           NOT NULL CONSTRAINT DF_frame_materials_deleted DEFAULT 0,
+    created_at  DATETIME2     NOT NULL CONSTRAINT DF_frame_materials_created DEFAULT SYSDATETIME(),
+    updated_at  DATETIME2     NOT NULL CONSTRAINT DF_frame_materials_updated DEFAULT SYSDATETIME(),
+    CONSTRAINT CK_frame_materials_sort CHECK (sort_order >= 0),
+    CONSTRAINT CK_frame_materials_name CHECK (LEN(LTRIM(RTRIM(name))) BETWEEN 1 AND 150)
+);
+GO
+IF OBJECT_ID('dbo.frame_materials', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = 'UX_frame_materials_name' AND object_id = OBJECT_ID('dbo.frame_materials'))
+    CREATE UNIQUE INDEX UX_frame_materials_name ON dbo.frame_materials(name) WHERE is_deleted = 0;
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL AND COL_LENGTH('dbo.products', 'frame_material_id') IS NULL
+    ALTER TABLE dbo.products ADD frame_material_id INT NULL;
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_products_frame_material')
+    ALTER TABLE dbo.products
+        ADD CONSTRAINT FK_products_frame_material FOREIGN KEY (frame_material_id)
+            REFERENCES dbo.frame_materials(id);
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = 'IX_products_frame_material' AND object_id = OBJECT_ID('dbo.products'))
+    CREATE INDEX IX_products_frame_material ON dbo.products(frame_material_id);
+GO
+IF OBJECT_ID('dbo.products', 'U') IS NOT NULL
+BEGIN
+    INSERT INTO dbo.frame_materials (name)
+    SELECT DISTINCT LTRIM(RTRIM(p.frame_material))
+    FROM dbo.products p
+    WHERE p.frame_material_id IS NULL
+      AND LTRIM(RTRIM(p.frame_material)) <> ''
+      AND NOT EXISTS (SELECT 1 FROM dbo.frame_materials m WHERE m.name = LTRIM(RTRIM(p.frame_material)));
+
+    UPDATE p
+    SET p.frame_material_id = m.id, p.updated_at = SYSDATETIME()
+    FROM dbo.products p
+    JOIN dbo.frame_materials m ON m.name = LTRIM(RTRIM(p.frame_material))
+    WHERE p.frame_material_id IS NULL AND LTRIM(RTRIM(p.frame_material)) <> '';
+END
+GO
+
+/* ---- 0.4 Yêu cầu huỷ / hoàn trả của khách chờ nhân viên duyệt ---- */
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL AND COL_LENGTH('dbo.orders', 'request_type') IS NULL
+    ALTER TABLE dbo.orders ADD request_type VARCHAR(20) NULL;
+GO
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL AND COL_LENGTH('dbo.orders', 'request_reason') IS NULL
+    ALTER TABLE dbo.orders ADD request_reason NVARCHAR(500) NULL;
+GO
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL AND COL_LENGTH('dbo.orders', 'request_at') IS NULL
+    ALTER TABLE dbo.orders ADD request_at DATETIME2 NULL;
+GO
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL AND COL_LENGTH('dbo.orders', 'request_reject_reason') IS NULL
+    ALTER TABLE dbo.orders ADD request_reject_reason NVARCHAR(500) NULL;
+GO
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_orders_request_type')
+    ALTER TABLE dbo.orders ADD CONSTRAINT CK_orders_request_type
+        CHECK (request_type IS NULL OR request_type IN ('CANCEL','RETURN'));
+GO
+IF OBJECT_ID('dbo.orders', 'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes
+                   WHERE name = 'IX_orders_request' AND object_id = OBJECT_ID('dbo.orders'))
+    CREATE INDEX IX_orders_request ON dbo.orders(request_at DESC) WHERE request_type IS NOT NULL;
+GO
+
+/* ---- 0.5 Bỏ giá gốc: mỗi biến thể chỉ còn một giá bán ---- */
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_variants_original' AND parent_object_id = OBJECT_ID('dbo.product_variants'))
+    ALTER TABLE dbo.product_variants DROP CONSTRAINT CK_variants_original;
+GO
+IF COL_LENGTH('dbo.product_variants', 'original_price') IS NOT NULL
+    ALTER TABLE dbo.product_variants DROP COLUMN original_price;
+GO
+
+/* ---- CSDL đã có bảng ⇒ không thực thi PHẦN 1–7 (SET NOEXEC tắt lại ở cuối file) ---- */
+IF OBJECT_ID('dbo.users', 'U') IS NOT NULL
+BEGIN
+    PRINT N'CSDL đã có sẵn: đã nâng cấp cấu trúc, bỏ qua phần tạo bảng và dữ liệu mẫu.';
+    SET NOEXEC ON;
+END
+GO
+
+/* ==========================================================================================
+   PHẦN 1 – SCHEMA: 17 BẢNG
+   Thứ tự tạo bảng theo khoá ngoại: users -> user_addresses -> brands/categories
+   -> shaft_materials/frame_materials -> products
+   -> weight_classes -> product_variants -> product_images -> cart_items -> vouchers -> orders -> order_items
+   -> payments -> order_status_histories -> product_reviews.
+   ========================================================================================== */
 /* ===================== 1. USERS ===================== */
 CREATE TABLE users (
     id            INT IDENTITY(1,1) PRIMARY KEY,
@@ -223,7 +387,6 @@ CREATE TABLE product_variants (
     weight_class   VARCHAR(10)   NOT NULL,           -- 2U, 3U, 4U, 5U (KHÔNG phải gram)
     grip_size      VARCHAR(10)   NOT NULL,           -- G3, G4, G5, G6
     image_url      VARCHAR(500)  NULL,
-    original_price DECIMAL(18,0) NULL,               -- Giá gốc (nếu giảm giá)
     price          DECIMAL(18,0) NOT NULL,           -- giá bán hiện tại
     stock_quantity INT           NOT NULL CONSTRAINT DF_variants_stock DEFAULT 0,
     status         VARCHAR(20)   NOT NULL CONSTRAINT DF_variants_status DEFAULT 'ACTIVE',
@@ -235,7 +398,6 @@ CREATE TABLE product_variants (
     CONSTRAINT FK_variants_weight    FOREIGN KEY (weight_class) REFERENCES weight_classes(code),
     CONSTRAINT CK_variants_grip      CHECK (grip_size IN ('G3','G4','G5','G6')),
     CONSTRAINT CK_variants_price     CHECK (price >= 0),
-    CONSTRAINT CK_variants_original  CHECK (original_price IS NULL OR original_price >= price),
     CONSTRAINT CK_variants_stock     CHECK (stock_quantity >= 0),
     CONSTRAINT CK_variants_status    CHECK (status IN ('ACTIVE','INACTIVE'))
 );
@@ -374,6 +536,8 @@ CREATE INDEX IX_orders_user_created ON orders(user_id, created_at DESC) WHERE us
 CREATE INDEX IX_orders_status       ON orders(order_status, created_at DESC);
 CREATE INDEX IX_orders_voucher      ON orders(voucher_id, user_id) WHERE voucher_id IS NOT NULL;
 CREATE UNIQUE INDEX UX_orders_ghn_code ON orders(ghn_order_code) WHERE ghn_order_code IS NOT NULL;
+-- Hàng đợi yêu cầu huỷ/hoàn: chỉ index các dòng CÓ yêu cầu nên rất nhỏ.
+CREATE INDEX IX_orders_request ON orders(request_at DESC) WHERE request_type IS NOT NULL;
 GO
 
 CREATE TABLE order_items (
@@ -543,10 +707,10 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-ax100zz-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/yx-ax100zz-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-AX100ZZ-01', N'Xanh đen',  '4U', 'G5', 5190000, 4690000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX100ZZ-02', N'Đỏ đô',    '3U', 'G5', 5190000, 4690000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX100ZZ-03', N'Trắng bạc', '4U', 'G4', 4990000, 4490000,  0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-AX100ZZ-01', N'Xanh đen',  '4U', 'G5', 4690000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX100ZZ-02', N'Đỏ đô',    '3U', 'G5', 4690000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX100ZZ-03', N'Trắng bạc', '4U', 'G4', 4490000,  0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 2. Yonex Astrox 88D Pro =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -560,10 +724,10 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-ax88dp-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/yx-ax88dp-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-AX88DP-01', N'Xanh lam', '4U', 'G5', NULL, 4290000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX88DP-02', N'Đen',      '3U', 'G5', NULL, 4290000,  1, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX88DP-03', N'Đồng',     '4U', 'G5', NULL, 4390000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-AX88DP-01', N'Xanh lam', '4U', 'G5', 4290000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX88DP-02', N'Đen',      '3U', 'G5', 4290000,  1, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX88DP-03', N'Đồng',     '4U', 'G5', 4390000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 3. Yonex Nanoflare 800 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -576,10 +740,10 @@ VALUES ('YX-NF800', N'Vợt cầu lông Yonex Nanoflare 800', N'Vợt nhẹ đ�
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-nf800-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-NF800-01', N'Xanh ngọc', '4U', 'G5', 4190000, 3990000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-NF800-02', N'Đỏ',        '4U', 'G5', 4190000, 3990000, 4, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-NF800-03', N'Hồng',      '3U', 'G6', 4190000, 3990000, 2, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-NF800-01', N'Xanh ngọc', '4U', 'G5', 3990000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-NF800-02', N'Đỏ',        '4U', 'G5', 3990000, 4, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-NF800-03', N'Hồng',      '3U', 'G6', 3990000, 2, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 4. Yonex Arcsaber 11 Pro =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -592,9 +756,9 @@ VALUES ('YX-ARC11P', N'Vợt cầu lông Yonex Arcsaber 11 Pro', N'Vợt cân b�
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-arc11p-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-ARC11P-01', N'Xanh dương', '4U', 'G5', NULL, 4190000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-ARC11P-02', N'Bạc',        '3U', 'G5', NULL, 4190000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-ARC11P-01', N'Xanh dương', '4U', 'G5', 4190000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-ARC11P-02', N'Bạc',        '3U', 'G5', 4190000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 5. Li-Ning Halbertec 9000 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -608,9 +772,9 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ln-hlbt9000-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/ln-hlbt9000-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'LN-HLBT9000-01', N'Đen nhám', '4U', 'G5', 4990000, 4590000, 5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'LN-HLBT9000-02', N'Đen nhám', '3U', 'G5', 4990000, 4590000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'LN-HLBT9000-01', N'Đen nhám', '4U', 'G5', 4590000, 5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'LN-HLBT9000-02', N'Đen nhám', '3U', 'G5', 4590000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 6. Li-Ning Axforce 90 Tiger =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -623,10 +787,10 @@ VALUES ('LN-AXF90T', N'Vợt cầu lông Li-Ning Axforce 90 Tiger', N'Thiết k�
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ln-axf90t-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'LN-AXF90T-01', N'Đỏ',        '4U', 'G5', NULL, 3590000, 11, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'LN-AXF90T-02', N'Xanh rêu',  '4U', 'G5', NULL, 3590000,  7, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'LN-AXF90T-03', N'Đen',       '3U', 'G5', NULL, 3590000,  2, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'LN-AXF90T-01', N'Đỏ',        '4U', 'G5', 3590000, 11, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'LN-AXF90T-02', N'Xanh rêu',  '4U', 'G5', 3590000,  7, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'LN-AXF90T-03', N'Đen',       '3U', 'G5', 3590000,  2, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 7. Li-Ning Windstorm 78 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -639,9 +803,9 @@ VALUES ('LN-WS78', N'Vợt cầu lông Li-Ning Windstorm 78', N'Vợt nhẹ, d�
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ln-ws78-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'LN-WS78-01', N'Xanh dương', '4U', 'G5', 1890000, 1690000, 15, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'LN-WS78-02', N'Trắng',      '5U', 'G5', 1890000, 1690000,  8, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'LN-WS78-01', N'Xanh dương', '4U', 'G5', 1690000, 15, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'LN-WS78-02', N'Trắng',      '5U', 'G5', 1690000,  8, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 8. Victor Thruster Ryuga II =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -655,10 +819,10 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/vc-tkryuga2-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/vc-tkryuga2-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'VC-TKRYUGA2-01', N'Đen kim tuyến', '4U', 'G5', NULL, 4350000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-TKRYUGA2-02', N'Đỏ',           '3U', 'G5', NULL, 4350000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-TKRYUGA2-03', N'Xanh',         '4U', 'G6', NULL, 4350000, 0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'VC-TKRYUGA2-01', N'Đen kim tuyến', '4U', 'G5', 4350000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-TKRYUGA2-02', N'Đỏ',           '3U', 'G5', 4350000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-TKRYUGA2-03', N'Xanh',         '4U', 'G6', 4350000, 0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 9. Victor Auraspeed 90K II =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -671,10 +835,10 @@ VALUES ('VC-ARS90K2', N'Vợt cầu lông Victor Auraspeed 90K II', N'Cân bằn
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/vc-ars90k2-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'VC-ARS90K2-01', N'Xanh đen', '4U', 'G5', 4150000, 3890000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-ARS90K2-02', N'Trắng',    '4U', 'G5', 4150000, 3890000, 5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-ARS90K2-03', N'Đỏ',       '3U', 'G5', 4150000, 3890000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'VC-ARS90K2-01', N'Xanh đen', '4U', 'G5', 3890000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-ARS90K2-02', N'Trắng',    '4U', 'G5', 3890000, 5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-ARS90K2-03', N'Đỏ',       '3U', 'G5', 3890000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 10. Victor JetSpeed 12 SE =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -687,9 +851,9 @@ VALUES ('VC-JS12SE', N'Vợt cầu lông Victor JetSpeed 12 SE', N'Bản đặc 
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/vc-js12se-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'VC-JS12SE-01', N'Xanh navy', '4U', 'G5', NULL, 2890000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-JS12SE-02', N'Đen',       '4U', 'G5', NULL, 2890000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'VC-JS12SE-01', N'Xanh navy', '4U', 'G5', 2890000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-JS12SE-02', N'Đen',       '4U', 'G5', 2890000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 11. Mizuno Acrospeed 7 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -702,9 +866,9 @@ VALUES ('MZ-AS7', N'Vợt cầu lông Mizuno Acrospeed 7', N'Vợt cân bằng d
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/mz-as7-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'MZ-AS7-01', N'Xanh', '4U', 'G5', 2890000, 2590000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'MZ-AS7-02', N'Đen',  '4U', 'G5', 2890000, 2590000,  4, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'MZ-AS7-01', N'Xanh', '4U', 'G5', 2590000, 12, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'MZ-AS7-02', N'Đen',  '4U', 'G5', 2590000,  4, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 12. Mizuno Altius 01 Speed =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -717,9 +881,9 @@ VALUES ('MZ-ALT01S', N'Vợt cầu lông Mizuno Altius 01 Speed', N'Vợt nhẹ 
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/mz-alt01s-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'MZ-ALT01S-01', N'Bạc',       '4U', 'G5', NULL, 2190000, 7, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'MZ-ALT01S-02', N'Xanh ngọc', '4U', 'G5', NULL, 2190000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'MZ-ALT01S-01', N'Bạc',       '4U', 'G5', 2190000, 7, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'MZ-ALT01S-02', N'Xanh ngọc', '4U', 'G5', 2190000, 0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 13. Kumpoo Power Shot 9900 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -732,9 +896,9 @@ VALUES ('KP-PS9900', N'Vợt cầu lông Kumpoo Power Shot 9900', N'Vợt tấn 
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/kp-ps9900-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'KP-PS9900-01', N'Vàng đen', '4U', 'G5', 2190000, 1890000, 13, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'KP-PS9900-02', N'Đỏ đen',   '3U', 'G5', 2190000, 1890000,  5, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'KP-PS9900-01', N'Vàng đen', '4U', 'G5', 1890000, 13, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'KP-PS9900-02', N'Đỏ đen',   '3U', 'G5', 1890000,  5, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 14. Apacs Z-Ziggler 2 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -747,9 +911,9 @@ VALUES ('AP-ZZIGGLER2', N'Vợt cầu lông Apacs Z-Ziggler 2', N'Vợt tấn c�
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ap-zziggler2-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'AP-ZZIGGLER2-01', N'Đen vàng',  '4U', 'G5', NULL, 1290000, 14, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'AP-ZZIGGLER2-02', N'Trắng xanh', '3U', 'G5', NULL, 1290000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'AP-ZZIGGLER2-01', N'Đen vàng',  '4U', 'G5', 1290000, 14, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'AP-ZZIGGLER2-02', N'Trắng xanh', '3U', 'G5', 1290000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 15. Apacs Feather Weight 55 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -762,10 +926,10 @@ VALUES ('AP-FW55', N'Vợt cầu lông Apacs Feather Weight 55', N'Cây vợt si
 SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ap-fw55-1.svg', 1, 0, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'AP-FW55-01', N'Trắng', '5U', 'G5', 1190000, 990000, 16, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'AP-FW55-02', N'Hồng',  '5U', 'G5', 1190000, 990000,  9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'AP-FW55-03', N'Đen',   '4U', 'G5', 1190000, 990000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'AP-FW55-01', N'Trắng', '5U', 'G5', 990000, 16, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'AP-FW55-02', N'Hồng',  '5U', 'G5', 990000,  9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'AP-FW55-03', N'Đen',   '4U', 'G5', 990000,  0, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 COMMIT TRAN;
 
@@ -829,10 +993,10 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-ax99p-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/yx-ax99p-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-AX99P-01', N'Trắng ngọc',  '4U', 'G5', 4790000, 4290000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX99P-02', N'Đỏ tía',      '4U', 'G4', 4790000, 4290000,  5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-AX99P-03', N'Xanh tím',    '3U', 'G5', 4990000, 4490000,  0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-AX99P-01', N'Trắng ngọc',  '4U', 'G5', 4290000, 10, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX99P-02', N'Đỏ tía',      '4U', 'G4', 4290000,  5, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-AX99P-03', N'Xanh tím',    '3U', 'G5', 4490000,  0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 17. Yonex Nanoflare 1000 Z =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -846,9 +1010,9 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/yx-nf1000z-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/yx-nf1000z-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'YX-NF1000Z-01', N'Vàng đồng', '4U', 'G5', 5290000, 4790000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'YX-NF1000Z-02', N'Trắng xanh', '4U', 'G4', 5290000, 4790000, 4, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'YX-NF1000Z-01', N'Vàng đồng', '4U', 'G5', 4790000, 9, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'YX-NF1000Z-02', N'Trắng xanh', '4U', 'G4', 4790000, 4, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 18. Li-Ning Axforce 100 =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -862,9 +1026,9 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/ln-axf100-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/ln-axf100-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'LN-AXF100-01', N'Đen đỏ', '4U', 'G5', 5490000, 4990000, 8, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'LN-AXF100-02', N'Đen vàng', '3U', 'G4', 5590000, 5090000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'LN-AXF100-01', N'Đen đỏ', '4U', 'G5', 4990000, 8, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'LN-AXF100-02', N'Đen vàng', '3U', 'G4', 5090000, 3, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 19. Victor Thruster K Falcon =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -878,10 +1042,10 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/vc-tkfalcon-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/vc-tkfalcon-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'VC-TKFALCON-01', N'Đen xanh', '4U', 'G5', 3890000, 3490000, 11, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-TKFALCON-02', N'Đen bạc',  '4U', 'G4', 3890000, 3490000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'VC-TKFALCON-03', N'Xanh dương', '5U', 'G5', 3690000, 3290000, 0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'VC-TKFALCON-01', N'Đen xanh', '4U', 'G5', 3490000, 11, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-TKFALCON-02', N'Đen bạc',  '4U', 'G4', 3490000,  6, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'VC-TKFALCON-03', N'Xanh dương', '5U', 'G5', 3290000, 0, 'INACTIVE', SYSDATETIME(), SYSDATETIME());
 
 /* =========================== 20. Mizuno Fortius 11 Power =========================== */
 INSERT INTO products (product_code, name, description, brand_id, category_id, length_mm, balance_point_mm,
@@ -895,9 +1059,9 @@ SET @p = SCOPE_IDENTITY();
 INSERT INTO product_images (product_id, image_url, is_primary, sort_order, created_at) VALUES
     (@p, '/images/rackets/mz-ft11p-1.svg', 1, 0, SYSDATETIME()),
     (@p, '/images/rackets/mz-ft11p-2.svg', 0, 1, SYSDATETIME());
-INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, original_price, price, stock_quantity, status, created_at, updated_at) VALUES
-    (@p, 'MZ-FT11P-01', N'Xanh lá',  '4U', 'G5', 2590000, 2290000, 13, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
-    (@p, 'MZ-FT11P-02', N'Đen',      '4U', 'G4', 2590000, 2290000,  7, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
+INSERT INTO product_variants (product_id, sku, color, weight_class, grip_size, price, stock_quantity, status, created_at, updated_at) VALUES
+    (@p, 'MZ-FT11P-01', N'Xanh lá',  '4U', 'G5', 2290000, 13, 'ACTIVE', SYSDATETIME(), SYSDATETIME()),
+    (@p, 'MZ-FT11P-02', N'Đen',      '4U', 'G4', 2290000,  7, 'ACTIVE', SYSDATETIME(), SYSDATETIME());
 
 COMMIT TRAN;
 
@@ -1080,66 +1244,65 @@ FROM @imageSeed i
 JOIN products p ON p.product_code = i.product_code;
 
 /* ------------------------------------------------------------------------------------------
-   2. BIẾN THỂ: giá niêm yết/giá bán/tồn kho chuẩn theo 20 mẫu vợt
+   2. BIẾN THỂ: giá bán/tồn kho chuẩn theo 20 mẫu vợt
    ------------------------------------------------------------------------------------------ */
 DECLARE @variantSeed TABLE (
     sku VARCHAR(30) PRIMARY KEY,
-    original_price DECIMAL(18,0) NULL,
     price DECIMAL(18,0) NOT NULL,
     stock_quantity INT NOT NULL,
     status VARCHAR(20) NOT NULL
 );
 
-INSERT INTO @variantSeed (sku, original_price, price, stock_quantity, status) VALUES
-    ('YX-AX100ZZ-01',   5190000, 4690000, 12, 'ACTIVE'),
-    ('YX-AX100ZZ-02',   5190000, 4690000,  6, 'ACTIVE'),
-    ('YX-AX100ZZ-03',   4990000, 4490000,  0, 'INACTIVE'),
-    ('YX-AX88DP-01',    NULL,    4290000, 12, 'ACTIVE'),
-    ('YX-AX88DP-02',    NULL,    4290000,  6, 'ACTIVE'),
-    ('YX-AX88DP-03',    NULL,    4390000,  0, 'ACTIVE'),
-    ('YX-NF800-01',     4190000, 3990000,  9, 'ACTIVE'),
-    ('YX-NF800-02',     4190000, 3990000,  4, 'ACTIVE'),
-    ('YX-NF800-03',     4190000, 3990000,  2, 'ACTIVE'),
-    ('YX-ARC11P-01',    NULL,    4190000, 10, 'ACTIVE'),
-    ('YX-ARC11P-02',    NULL,    4190000,  0, 'ACTIVE'),
-    ('LN-HLBT9000-01',  4990000, 4590000,  5, 'ACTIVE'),
-    ('LN-HLBT9000-02',  4990000, 4590000,  3, 'ACTIVE'),
-    ('LN-AXF90T-01',    NULL,    3590000, 10, 'ACTIVE'),
-    ('LN-AXF90T-02',    NULL,    3590000,  7, 'ACTIVE'),
-    ('LN-AXF90T-03',    NULL,    3590000,  2, 'ACTIVE'),
-    ('LN-WS78-01',      1890000, 1690000, 15, 'ACTIVE'),
-    ('LN-WS78-02',      1890000, 1690000,  8, 'ACTIVE'),
-    ('VC-TKRYUGA2-01',  NULL,    4350000,  8, 'ACTIVE'),
-    ('VC-TKRYUGA2-02',  NULL,    4350000,  5, 'ACTIVE'),
-    ('VC-TKRYUGA2-03',  NULL,    4350000,  0, 'INACTIVE'),
-    ('VC-ARS90K2-01',   4150000, 3890000,  9, 'ACTIVE'),
-    ('VC-ARS90K2-02',   4150000, 3890000,  5, 'ACTIVE'),
-    ('VC-ARS90K2-03',   4150000, 3890000,  3, 'ACTIVE'),
-    ('VC-JS12SE-01',    NULL,    2890000,  9, 'ACTIVE'),
-    ('VC-JS12SE-02',    NULL,    2890000,  6, 'ACTIVE'),
-    ('MZ-AS7-01',       2890000, 2590000, 12, 'ACTIVE'),
-    ('MZ-AS7-02',       2890000, 2590000,  4, 'ACTIVE'),
-    ('MZ-ALT01S-01',    NULL,    2190000,  7, 'ACTIVE'),
-    ('MZ-ALT01S-02',    NULL,    2190000,  0, 'ACTIVE'),
-    ('KP-PS9900-01',    2190000, 1890000, 13, 'ACTIVE'),
-    ('KP-PS9900-02',    2190000, 1890000,  5, 'ACTIVE'),
-    ('AP-ZZIGGLER2-01', NULL,    1290000, 13, 'ACTIVE'),
-    ('AP-ZZIGGLER2-02', NULL,    1290000,  5, 'ACTIVE'),
-    ('AP-FW55-01',      1190000,  990000, 15, 'ACTIVE'),
-    ('AP-FW55-02',      1190000,  990000,  7, 'ACTIVE'),
-    ('AP-FW55-03',      1190000,  990000,  0, 'ACTIVE'),
-    ('YX-AX99P-01',     4790000, 4290000, 10, 'ACTIVE'),
-    ('YX-AX99P-02',     4790000, 4290000,  5, 'ACTIVE'),
-    ('YX-AX99P-03',     4990000, 4490000,  0, 'INACTIVE'),
-    ('YX-NF1000Z-01',   5290000, 4790000,  9, 'ACTIVE'),
-    ('YX-NF1000Z-02',   5290000, 4790000,  4, 'ACTIVE'),
-    ('LN-AXF100-01',    5490000, 4990000,  8, 'ACTIVE'),
-    ('LN-AXF100-02',    5590000, 5090000,  3, 'ACTIVE'),
-    ('VC-TKFALCON-01',  3890000, 3490000, 11, 'ACTIVE'),
-    ('VC-TKFALCON-02',  3890000, 3490000,  6, 'ACTIVE'),
-    ('VC-TKFALCON-03',  3690000, 3290000,  0, 'INACTIVE'),
-    ('MZ-FT11P-01',     2590000, 2290000, 13, 'ACTIVE'),
-    ('MZ-FT11P-02',     2590000, 2290000,  7, 'ACTIVE');
+INSERT INTO @variantSeed (sku, price, stock_quantity, status) VALUES
+    ('YX-AX100ZZ-01',   4690000, 12, 'ACTIVE'),
+    ('YX-AX100ZZ-02',   4690000,  6, 'ACTIVE'),
+    ('YX-AX100ZZ-03',   4490000,  0, 'INACTIVE'),
+    ('YX-AX88DP-01',    4290000, 12, 'ACTIVE'),
+    ('YX-AX88DP-02',    4290000,  6, 'ACTIVE'),
+    ('YX-AX88DP-03',    4390000,  0, 'ACTIVE'),
+    ('YX-NF800-01',     3990000,  9, 'ACTIVE'),
+    ('YX-NF800-02',     3990000,  4, 'ACTIVE'),
+    ('YX-NF800-03',     3990000,  2, 'ACTIVE'),
+    ('YX-ARC11P-01',    4190000, 10, 'ACTIVE'),
+    ('YX-ARC11P-02',    4190000,  0, 'ACTIVE'),
+    ('LN-HLBT9000-01',  4590000,  5, 'ACTIVE'),
+    ('LN-HLBT9000-02',  4590000,  3, 'ACTIVE'),
+    ('LN-AXF90T-01',    3590000, 10, 'ACTIVE'),
+    ('LN-AXF90T-02',    3590000,  7, 'ACTIVE'),
+    ('LN-AXF90T-03',    3590000,  2, 'ACTIVE'),
+    ('LN-WS78-01',      1690000, 15, 'ACTIVE'),
+    ('LN-WS78-02',      1690000,  8, 'ACTIVE'),
+    ('VC-TKRYUGA2-01',  4350000,  8, 'ACTIVE'),
+    ('VC-TKRYUGA2-02',  4350000,  5, 'ACTIVE'),
+    ('VC-TKRYUGA2-03',  4350000,  0, 'INACTIVE'),
+    ('VC-ARS90K2-01',   3890000,  9, 'ACTIVE'),
+    ('VC-ARS90K2-02',   3890000,  5, 'ACTIVE'),
+    ('VC-ARS90K2-03',   3890000,  3, 'ACTIVE'),
+    ('VC-JS12SE-01',    2890000,  9, 'ACTIVE'),
+    ('VC-JS12SE-02',    2890000,  6, 'ACTIVE'),
+    ('MZ-AS7-01',       2590000, 12, 'ACTIVE'),
+    ('MZ-AS7-02',       2590000,  4, 'ACTIVE'),
+    ('MZ-ALT01S-01',    2190000,  7, 'ACTIVE'),
+    ('MZ-ALT01S-02',    2190000,  0, 'ACTIVE'),
+    ('KP-PS9900-01',    1890000, 13, 'ACTIVE'),
+    ('KP-PS9900-02',    1890000,  5, 'ACTIVE'),
+    ('AP-ZZIGGLER2-01', 1290000, 13, 'ACTIVE'),
+    ('AP-ZZIGGLER2-02', 1290000,  5, 'ACTIVE'),
+    ('AP-FW55-01',      990000, 15, 'ACTIVE'),
+    ('AP-FW55-02',      990000,  7, 'ACTIVE'),
+    ('AP-FW55-03',      990000,  0, 'ACTIVE'),
+    ('YX-AX99P-01',     4290000, 10, 'ACTIVE'),
+    ('YX-AX99P-02',     4290000,  5, 'ACTIVE'),
+    ('YX-AX99P-03',     4490000,  0, 'INACTIVE'),
+    ('YX-NF1000Z-01',   4790000,  9, 'ACTIVE'),
+    ('YX-NF1000Z-02',   4790000,  4, 'ACTIVE'),
+    ('LN-AXF100-01',    4990000,  8, 'ACTIVE'),
+    ('LN-AXF100-02',    5090000,  3, 'ACTIVE'),
+    ('VC-TKFALCON-01',  3490000, 11, 'ACTIVE'),
+    ('VC-TKFALCON-02',  3490000,  6, 'ACTIVE'),
+    ('VC-TKFALCON-03',  3290000,  0, 'INACTIVE'),
+    ('MZ-FT11P-01',     2290000, 13, 'ACTIVE'),
+    ('MZ-FT11P-02',     2290000,  7, 'ACTIVE');
 
 IF EXISTS (SELECT 1
            FROM @variantSeed s
@@ -1148,8 +1311,7 @@ IF EXISTS (SELECT 1
     THROW 50001, N'Thiếu biến thể thật trong CSDL. Hãy chạy lại docs/seed_san_pham.sql và docs/seed_san_pham_bo_sung.sql trước.', 1;
 
 UPDATE v
-SET v.original_price = s.original_price,
-    v.price = s.price,
+SET v.price = s.price,
     v.stock_quantity = s.stock_quantity,
     v.status = s.status,
     v.updated_at = SYSDATETIME()
@@ -1639,7 +1801,7 @@ GO
    PHẦN 7 – LIÊN KẾT CHẤT LIỆU THÂN VỢT
    Các INSERT ở PHẦN 3/4 chỉ ghi cột chữ shaft_material, không ghi shaft_material_id.
    Khối này sinh danh mục từ chính các giá trị đó rồi liên kết, để cài mới KHÔNG cần
-   chạy thêm migration_staff_shaft_material.sql. An toàn khi chạy lại.
+   chạy thêm script nào. An toàn khi chạy lại.
    ========================================================================================== */
 USE BadminStore;
 GO
@@ -1751,4 +1913,6 @@ GO
  K. Hibernate: ddl-auto=none (hoặc validate); @Nationalized cho cột NVARCHAR;
     @Enumerated(EnumType.STRING) cho các cột status/method/role/balance_type/shaft_flexibility.
 */
-
+GO
+SET NOEXEC OFF;
+GO

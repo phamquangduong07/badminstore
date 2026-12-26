@@ -167,12 +167,12 @@ class AdminPosIntegrationTest {
     }
 
     @Test
-    @DisplayName("Mở màn hình quầy: có ô quét SKU, hoá đơn, khối thanh toán và nút thu tiền")
+    @DisplayName("Mở màn hình quầy: có ô tìm/quét mã sản phẩm, hoá đơn, khối thanh toán và nút thu tiền")
     void posScreen_rendersSellingScreen() throws Exception {
         mockMvc.perform(get("/admin/ban-hang").session(loginSession(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bán hàng tại quầy")))
-                .andExpect(content().string(containsString("Quét mã SKU")))
+                .andExpect(content().string(containsString("Gõ mã sản phẩm")))
                 .andExpect(content().string(containsString("Thu tiền")))
                 .andExpect(content().string(containsString("Tiền mặt")));
     }

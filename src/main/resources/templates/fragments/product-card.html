@@ -24,11 +24,6 @@
              width="600" height="600" loading="lazy" decoding="async">
     </a>
 
-    <span class="badge badge-sale position-absolute top-0 start-0 m-2"
-          th:if="${card.discounted}">
-        Giảm giá<span th:if="${card.discountPercent > 0}" th:text="| -${card.discountPercent}%|"></span>
-    </span>
-
     <!-- So sánh: nút tròn nổi trên ảnh, chỉ lưu trong session nên khách vãng lai vẫn dùng được.
          z-index của .card-compare nằm trên vùng bấm của stretched-link (tên sản phẩm). -->
     <form class="m-0" th:action="@{/so-sanh/them}" method="post">
@@ -80,8 +75,6 @@
                       th:insert="~{fragments/common :: money(${card.minPrice})}">0 ₫</span>
                 <span class="price" th:if="${card.priceRange}"
                       th:text="|Từ ${#numbers.formatInteger(card.minPrice, 0, 'POINT')} ₫|">Từ 0 ₫</span>
-                <span class="price-old" th:if="${card.oldPriceAvailable}"
-                      th:insert="~{fragments/common :: money(${card.minOriginalPrice})}">0 ₫</span>
             </div>
             <p class="card-price-range small text-muted mb-0" th:if="${card.priceRange}"
                th:text="|cao nhất ${#numbers.formatInteger(card.maxPrice, 0, 'POINT')} ₫|">cao nhất 0 ₫</p>

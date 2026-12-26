@@ -22,7 +22,7 @@ import org.hibernate.annotations.Nationalized;
 
 /**
  * Voucher giảm giá cho TỔNG hoá đơn (bảng vouchers) – dự án không có bảng promotion,
- * giảm giá sản phẩm chỉ thể hiện bằng Giá gốc ở {@link ProductVariant#getOriginalPrice()}.
+ * mỗi biến thể chỉ có một giá bán nên mọi khuyến mãi đều đi qua voucher.
  * Lượt dùng tăng/giảm bằng UPDATE atomic ở tầng repository (used_quantity).
  */
 @Entity

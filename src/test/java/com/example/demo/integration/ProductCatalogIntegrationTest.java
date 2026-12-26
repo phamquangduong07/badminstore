@@ -86,8 +86,7 @@ class ProductCatalogIntegrationTest {
                 .andExpect(content().string(containsString(PRODUCT_NAME)))
                 .andExpect(content().string(containsString(BRAND_NAME)))
                 .andExpect(content().string(containsString("1.000.000")))
-                .andExpect(content().string(containsString("1.200.000")))   // giá gốc gạch ngang
-                .andExpect(content().string(containsString("Giảm giá")))
+                .andExpect(content().string(not(containsString("badge-sale"))))
                 // Thẻ gộp đúng khoảng giá + màu + thông tin biến thể thật, không tách thẻ theo biến thể
                 .andExpect(content().string(containsString("Từ 1.000.000")))
                 .andExpect(content().string(containsString("cao nhất 2.000.000")))
@@ -148,7 +147,7 @@ class ProductCatalogIntegrationTest {
     }
 
     @Test
-    @DisplayName("Trang chi tiết: hiện biến thể đang bán kèm giá, giá gốc, tình trạng kho và thông số kỹ thuật")
+    @DisplayName("Trang chi tiết: hiện biến thể đang bán kèm giá, tình trạng kho và thông số kỹ thuật")
     void productDetailShowsVariantsAndSpecs() throws Exception {
         mockMvc.perform(get("/san-pham/{id}", product.getId()))
                 .andExpect(status().isOk())
@@ -157,7 +156,6 @@ class ProductCatalogIntegrationTest {
                 .andExpect(content().string(containsString("Đỏ")))
                 .andExpect(content().string(containsString("4U")))
                 .andExpect(content().string(containsString("1.000.000")))
-                .andExpect(content().string(containsString("1.200.000")))
                 .andExpect(content().string(containsString("Còn 5")))
                 .andExpect(content().string(containsString("Hết hàng")))
                 // Ba nhóm chọn biến thể + ma trận dữ liệu thật cho JavaScript
@@ -314,19 +312,18 @@ class ProductCatalogIntegrationTest {
         return created;
     }
 
-    /** 3 biến thể: 1 đang giảm giá, 1 hết hàng, 1 đã ngừng bán (không được hiện cho khách). */
+    /** 3 biến thể: 1 còn hàng, 1 hết hàng, 1 đã ngừng bán (không được hiện cho khách). */
     private void createVariants(Product owner, BigDecimal basePrice) {
-        ProductVariant discounted = new ProductVariant();
-        discounted.setProduct(owner);
-        discounted.setSku(owner.getProductCode() + "-A");
-        discounted.setColor("Đỏ");
-        discounted.setWeightClass("4U");
-        discounted.setGripSize("G5");
-        discounted.setPrice(basePrice);
-        discounted.setOriginalPrice(basePrice.add(new BigDecimal("200000")));
-        discounted.setStockQuantity(5);
-        discounted.setStatus(VariantStatus.ACTIVE);
-        productVariantRepository.save(discounted);
+        ProductVariant inStock = new ProductVariant();
+        inStock.setProduct(owner);
+        inStock.setSku(owner.getProductCode() + "-A");
+        inStock.setColor("Đỏ");
+        inStock.setWeightClass("4U");
+        inStock.setGripSize("G5");
+        inStock.setPrice(basePrice);
+        inStock.setStockQuantity(5);
+        inStock.setStatus(VariantStatus.ACTIVE);
+        productVariantRepository.save(inStock);
 
         ProductVariant outOfStock = new ProductVariant();
         outOfStock.setProduct(owner);

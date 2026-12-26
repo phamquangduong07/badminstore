@@ -64,11 +64,6 @@ public record ProductDetailView(Product product, List<ProductVariantView> varian
         return min != null && max != null && min.compareTo(max) != 0;
     }
 
-    /** Có ít nhất 1 phiên bản đang giảm giá (giá gốc gạch ngang lớn hơn giá bán). */
-    public boolean isDiscounted() {
-        return variants.stream().anyMatch(ProductVariantView::isDiscounted);
-    }
-
     /**
      * Phiên bản mặc định: ưu tiên bản còn hàng đầu tiên, sau đó mới tới bản hết hàng.
      * Luôn là một dòng có thật trong CSDL nên không tạo tổ hợp ảo.

@@ -59,10 +59,6 @@ public class ProductVariant {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
-    /** Giá gốc (nếu đang giảm giá), NULL nếu không giảm. */
-    @Column(name = "original_price", precision = 18, scale = 0)
-    private BigDecimal originalPrice;
-
     @Column(name = "price", nullable = false, precision = 18, scale = 0)
     private BigDecimal price = BigDecimal.ZERO;
 
@@ -95,9 +91,5 @@ public class ProductVariant {
 
     public boolean isInStock() {
         return status == VariantStatus.ACTIVE && stockQuantity > 0;
-    }
-
-    public boolean isDiscounted() {
-        return originalPrice != null && originalPrice.compareTo(price) > 0;
     }
 }

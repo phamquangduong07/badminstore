@@ -29,7 +29,6 @@ public class CartLine {
     private final String gripSize;
     private final String imageUrl;
     private final BigDecimal price;
-    private final BigDecimal originalPrice;
     private final int quantity;
     private final int stockQuantity;
     private final boolean productActive;
@@ -53,7 +52,6 @@ public class CartLine {
         this.gripSize = variant.getGripSize();
         this.imageUrl = imageUrl;
         this.price = variant.getPrice();
-        this.originalPrice = variant.getOriginalPrice();
         this.quantity = item.getQuantity();
         this.stockQuantity = variant.getStockQuantity();
         this.productActive = product.getStatus() == ProductStatus.ACTIVE && !product.isDeleted();
@@ -69,11 +67,6 @@ public class CartLine {
     /** Nhãn phiên bản để hiển thị và ghi vào flash: "Xanh đen · 4U · G5". */
     public String getVariantLabel() {
         return color + " · " + weightClass + " · " + gripSize;
-    }
-
-    /** Đang giảm giá (giá gốc gạch ngang lớn hơn giá bán)? */
-    public boolean isDiscounted() {
-        return originalPrice != null && originalPrice.compareTo(price) > 0;
     }
 
     /**

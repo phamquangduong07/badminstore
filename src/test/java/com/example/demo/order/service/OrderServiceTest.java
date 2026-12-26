@@ -181,7 +181,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Hoàn trả đơn đã giao: cộng lại kho, trả lượt voucher, payment đã PAID ⇒ REFUNDED")
+    @DisplayName("Hoàn trả đơn đã giao: khách gửi yêu cầu (chưa đổi gì), nhân viên duyệt mới cộng lại kho, trả lượt voucher, payment đã PAID ⇒ REFUNDED")
     void returnDeliveredOrder_restoresStockAndRefunds() {
         Payment payment = payment(PaymentMethod.COD, PaymentStatus.PAID);
         Order order = order(OrderStatus.DELIVERED, true, payment, item(11, 2));
@@ -190,6 +190,15 @@ class OrderServiceTest {
         when(productVariantRepository.restoreStock(11, 2)).thenReturn(1);
 
         orderService.returnByCustomer(USER_ID, ORDER_ID, "Vợt không đúng mô tả như trên web");
+
+        // Mới là YÊU CẦU: trạng thái, kho và tiền chưa đổi cho tới khi nhân viên duyệt.
+        assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(order.hasPendingRequest()).isTrue();
+        assertThat(payment.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        verify(productVariantRepository, never()).restoreStock(any(), anyInt());
+
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.of(order));
+        orderService.approveRequest(ORDER_ID, ADMIN_ID);
 
         assertThat(order.getOrderStatus()).isEqualTo(OrderStatus.RETURNED);
         assertThat(order.isStockDeducted()).isFalse();
@@ -212,7 +221,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Khách huỷ: bắt buộc nhập lý do ≥ 10 ký tự, đơn đang giao thì phải gọi hotline")
+    @DisplayName("Khách huỷ: bắt buộc nhập lý do ≥ 10 ký tự, đơn đang giao thì thành yêu cầu chờ nhân viên duyệt")
     void customerCancel_validatesReasonAndStatus() {
         Order confirmed = order(OrderStatus.CONFIRMED, true, payment(PaymentMethod.COD, PaymentStatus.PENDING),
                 item(11, 1));
@@ -227,10 +236,14 @@ class OrderServiceTest {
                 item(11, 1));
         when(orderRepository.findOwnByIdForUpdate(ORDER_ID, USER_ID)).thenReturn(Optional.of(shipping));
 
+        assertThat(orderService.cancelByCustomer(USER_ID, ORDER_ID, "Muốn huỷ đơn đang giao")).isTrue();
+        assertThat(shipping.getOrderStatus()).isEqualTo(OrderStatus.SHIPPING);
+        assertThat(shipping.hasPendingRequest()).isTrue();
+
+        // Đang có yêu cầu chờ duyệt thì không gửi chồng yêu cầu mới.
         assertThatThrownBy(() -> orderService.cancelByCustomer(USER_ID, ORDER_ID, "Muốn huỷ đơn đang giao"))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("đang trên đường giao");
-        assertThat(shipping.getOrderStatus()).isEqualTo(OrderStatus.SHIPPING);
+                .hasMessageContaining("đang chờ nhân viên xử lý");
     }
 
     @Test

@@ -33,7 +33,7 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
     String CARD_SELECT = """
             select new com.example.demo.catalog.dto.ProductCardView(
                 p.id, p.name, p.productCode, b.name, c.name,
-                min(v.price), min(v.originalPrice), sum(v.stockQuantity), count(v.id))
+                min(v.price), sum(v.stockQuantity), count(v.id))
             from Product p
                 join p.brand b
                 join p.category c
